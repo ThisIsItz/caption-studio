@@ -20,7 +20,7 @@ export function getJob(jobId: string): RenderJob | undefined {
   return jobs.get(jobId);
 }
 
-export function startRender(record: VideoRecord, captions: Caption[], style: CaptionStyle): string {
+export function startRender(record: VideoRecord, lines: Caption[][], style: CaptionStyle): string {
   const jobId = randomUUID();
   const job: RenderJob = {status: 'bundling', progress: 0};
   jobs.set(jobId, job);
@@ -34,7 +34,7 @@ export function startRender(record: VideoRecord, captions: Caption[], style: Cap
 
       const inputProps: CaptionedVideoProps = {
         videoSrc: `http://localhost:${PORT}/uploads/${record.fileName}`,
-        captions,
+        lines,
         style,
         ...record.meta,
       };

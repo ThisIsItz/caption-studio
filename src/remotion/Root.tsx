@@ -5,7 +5,7 @@ import {DEFAULT_STYLE, type CaptionedVideoProps} from './types';
 
 const defaultProps: CaptionedVideoProps = {
   videoSrc: '',
-  captions: [],
+  lines: [],
   style: DEFAULT_STYLE,
   width: 1080,
   height: 1920,

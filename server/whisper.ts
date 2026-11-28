@@ -46,8 +46,34 @@ export async function transcribeVideo(videoPath: string): Promise<Caption[]> {
       tokenLevelTimestamps: true,
     });
     const {captions} = toCaptions({whisperCppOutput: output});
-    return captions;
+    return tokensToWords(captions);
   } finally {
     fs.rmSync(wavPath, {force: true});
   }
+}
+
+// Keeps a word from staying highlighted (and on screen) through long pauses.
+const MAX_WORD_MS = 1000;
+
+// whisper.cpp returns sub-word tokens whose offsets bunch up; DTW timestamps are reliable.
+export function tokensToWords(tokens: Caption[]): Caption[] {
+  const words: Caption[] = [];
+  for (const token of tokens) {
+    const last = words.at(-1);
+    if (last && !token.text.startsWith(' ')) {
+      // A word is only as certain as its least certain piece.
+      const confidence =
+        last.confidence === null || token.confidence === null
+          ? (last.confidence ?? token.confidence)
+          : Math.min(last.confidence, token.confidence);
+      words[words.length - 1] = {...last, text: last.text + token.text, endMs: token.endMs, confidence};
+      continue;
+    }
+    const startMs = token.timestampMs ?? token.startMs;
+    words.push({...token, startMs, timestampMs: startMs});
+  }
+  return words.map((word, i) => {
+    const nextStartMs = words[i + 1]?.startMs ?? Math.max(word.startMs, word.endMs);
+    return {...word, endMs: Math.min(nextStartMs, word.startMs + MAX_WORD_MS)};
+  });
 }

@@ -1,22 +1,65 @@
-import {createTikTokStyleCaptions, type Caption, type TikTokPage} from '@remotion/captions';
+import type {Caption, TikTokPage} from '@remotion/captions';
 import React, {useMemo} from 'react';
 import {AbsoluteFill, Sequence, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {FONTS} from './fonts';
+import {captionWidthPercent, fillFor, LINE_HEIGHT, REFERENCE_WIDTH} from './layout';
 import type {CaptionStyle} from './types';
 
 /** How long a group stays on screen after its last word if nothing follows. */
 const LINGER_MS = 400;
+const TEXT_TRANSFORMS = {original: 'none', upper: 'uppercase', lower: 'lowercase'} as const;
+// High damping grows straight to full size without overshooting; stronger pops start smaller.
+const POP_DAMPING = 200;
+const POP = {
+  subtle: {fromScale: 0.9, durationInFrames: 5},
+  normal: {fromScale: 0.75, durationInFrames: 7},
+  strong: {fromScale: 0.55, durationInFrames: 9},
+} as const;
+// In px for a 1080px-wide video.
+const POP_BLUR_PX = 12;
+const DRIFT_PX = 6;
+const DRIFT_CYCLE_SEC = 3;
+const PUNCTUATION = /[.,;:!?¡¿…"«»]/g;
+/** A silence longer than this starts a new screen even if it isn't full. */
+const PAUSE_BREAK_MS = 500;
+const SENTENCE_END = /[.!?…]$/;
 
-export const Captions: React.FC<{captions: Caption[]; style: CaptionStyle}> = ({captions, style}) => {
+// With wordsPerScreen null ("Auto"), the whole line is one screen: you shape it in the Text column.
+const toPages = (words: Caption[], wordsPerScreen: number | null): TikTokPage[] => {
+  const groups: Caption[][] = [];
+  words.forEach((word, i) => {
+    const current = groups.at(-1);
+    const previous = words[i - 1];
+    const startsNewPage =
+      !current ||
+      !previous ||
+      (wordsPerScreen !== null &&
+        (current.length >= wordsPerScreen ||
+          word.startMs - previous.endMs > PAUSE_BREAK_MS ||
+          SENTENCE_END.test(previous.text.trim())));
+    if (startsNewPage) groups.push([word]);
+    else current.push(word);
+  });
+
+  return groups.map((group) => {
+    const startMs = group[0].startMs;
+    const endMs = group[group.length - 1].endMs;
+    // The first word drops its leading space so the line doesn't start indented.
+    const tokens = group.map((word, j) => ({
+      text: j === 0 ? word.text.trimStart() : word.text,
+      fromMs: word.startMs,
+      toMs: word.endMs,
+    }));
+    return {text: tokens.map((t) => t.text).join(''), startMs, durationMs: endMs - startMs, tokens};
+  });
+};
+
+export const Captions: React.FC<{lines: Caption[][]; style: CaptionStyle}> = ({lines, style}) => {
   const {fps} = useVideoConfig();
 
   const pages = useMemo(
-    () =>
-      createTikTokStyleCaptions({
-        captions,
-        combineTokensWithinMilliseconds: style.combineMs,
-      }).pages,
-    [captions, style.combineMs],
+    () => lines.flatMap((line) => toPages(line, style.wordsPerScreen)),
+    [lines, style.wordsPerScreen],
   );
 
   return (
@@ -45,30 +88,35 @@ const CaptionPage: React.FC<{page: TikTokPage; style: CaptionStyle}> = ({page, s
 
   // Absolute time in the video (ms) for this frame.
   const timeMs = page.startMs + (frame / fps) * 1000;
-  const scale = width / 1080;
+  const scale = width / REFERENCE_WIDTH;
   const font = FONTS[style.fontKey] ?? FONTS.montserrat;
 
+  const pop = POP[style.popStrength] ?? POP.normal;
   const enter = style.pop
-    ? spring({frame, fps, durationInFrames: 6, config: {damping: 200}})
+    ? spring({frame, fps, durationInFrames: pop.durationInFrames, config: {damping: POP_DAMPING}})
     : 1;
+  const popScale = style.pop ? pop.fromScale + (1 - pop.fromScale) * enter : 1;
+  const blurPx = style.pop && style.blurOnPop ? Math.max(0, 1 - enter) * POP_BLUR_PX * scale : 0;
+  const driftPx = style.drift ? Math.sin((frame / fps / DRIFT_CYCLE_SEC) * 2 * Math.PI) * DRIFT_PX * scale : 0;
 
   return (
     <AbsoluteFill>
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          right: 0,
+          left: `${style.positionX}%`,
+          width: `${captionWidthPercent(style.positionX)}%`,
           top: `${style.positionY}%`,
-          transform: `translateY(-50%) scale(${0.85 + 0.15 * enter})`,
+          transform: `translate(-50%, calc(-50% + ${driftPx}px)) scale(${popScale})`,
+          filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
           padding: '0 6%',
           textAlign: 'center',
           whiteSpace: 'pre-wrap',
           fontFamily: font.fontFamily,
           fontWeight: font.fontWeight,
           fontSize: style.fontSize * scale,
-          lineHeight: 1.2,
-          textTransform: style.uppercase ? 'uppercase' : 'none',
+          lineHeight: LINE_HEIGHT,
+          textTransform: TEXT_TRANSFORMS[style.textCase],
           color: style.textColor,
           // Stroke drawn behind the fill so it doesn't eat into the letters.
           WebkitTextStroke:
@@ -78,23 +126,32 @@ const CaptionPage: React.FC<{page: TikTokPage; style: CaptionStyle}> = ({page, s
         }}
       >
         {page.tokens.map((token, j) => {
-          const word = token.text.trimStart();
-          const lead = token.text.slice(0, token.text.length - word.length);
+          const text = style.removePunctuation ? token.text.replace(PUNCTUATION, '') : token.text;
+          const word = text.trimStart();
+          const isForcedBreak = style.wordsPerLine !== null && j > 0 && j % style.wordsPerLine === 0;
+          const lead = isForcedBreak ? <br /> : text.slice(0, text.length - word.length);
           const active = timeMs >= token.fromMs && timeMs < token.toMs;
-
-          const activeStyle: React.CSSProperties =
-            style.highlightMode === 'box'
-              ? {
-                  backgroundColor: style.boxColor,
-                  borderRadius: 14 * scale,
-                  padding: `0 ${0.15 * style.fontSize * scale}px`,
-                }
-              : {color: style.highlightColor};
 
           return (
             <React.Fragment key={j}>
               {lead}
-              <span style={active ? activeStyle : undefined}>{word}</span>
+              {!active ? (
+                <span>{word}</span>
+              ) : style.highlightMode === 'box' ? (
+                <span
+                  style={{
+                    background: fillFor(style.boxColor, style.boxColor2),
+                    borderRadius: 14 * scale,
+                    padding: `0 ${0.15 * style.fontSize * scale}px`,
+                  }}
+                >
+                  {word}
+                </span>
+              ) : style.highlightColor2 ? (
+                <GradientWord word={word} fill={fillFor(style.highlightColor, style.highlightColor2)} />
+              ) : (
+                <span style={{color: style.highlightColor}}>{word}</span>
+              )}
             </React.Fragment>
           );
         })}
@@ -102,3 +159,26 @@ const CaptionPage: React.FC<{page: TikTokPage; style: CaptionStyle}> = ({page, s
     </AbsoluteFill>
   );
 };
+
+// Gradient text can't share an element with the stroke and shadow (they'd paint over it),
+// so the gradient is a second copy of the word laid exactly on top.
+const GradientWord: React.FC<{word: string; fill: string}> = ({word, fill}) => (
+  <span style={{position: 'relative', display: 'inline-block'}}>
+    {word}
+    <span
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: fill,
+        WebkitBackgroundClip: 'text',
+        backgroundClip: 'text',
+        color: 'transparent',
+        WebkitTextStroke: 0,
+        textShadow: 'none',
+      }}
+    >
+      {word}
+    </span>
+  </span>
+);
