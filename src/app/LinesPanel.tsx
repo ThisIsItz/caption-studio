@@ -19,7 +19,8 @@ import {
 type Props = {
   lines: Line[];
   activeIndex: number;
-  onChange: (lines: Line[]) => void;
+  // mergeKey groups quick consecutive changes into one undo step.
+  onChange: (lines: Line[], mergeKey?: string) => void;
   onPlay: (startMs: number, endMs: number) => void;
 };
 
@@ -85,7 +86,11 @@ export const LinesPanel: React.FC<Props> = ({lines, activeIndex, onChange, onPla
     rows.current.get(activeId)?.scrollIntoView({block: 'nearest'});
   }, [activeId]);
 
-  const updateLine = (index: number, line: Line) => onChange(lines.map((current, i) => (i === index ? line : current)));
+  const updateLine = (index: number, line: Line, mergeKey?: string) =>
+    onChange(
+      lines.map((current, i) => (i === index ? line : current)),
+      mergeKey,
+    );
 
   const resetAllTiming = () => {
     if (!window.confirm('¿Volver a los tiempos originales de Whisper en todas las líneas? El texto no cambia.')) return;
@@ -118,7 +123,7 @@ export const LinesPanel: React.FC<Props> = ({lines, activeIndex, onChange, onPla
             rowRef={(el) => (el ? rows.current.set(line.id, el) : rows.current.delete(line.id))}
             onSelect={() => setSelectedId(line.id)}
             onPlay={() => onPlay(lineStart(line), lineEnd(line))}
-            onText={(text) => updateLine(index, setLineText(line, text))}
+            onText={(text) => updateLine(index, setLineText(line, text), `text:${line.id}`)}
             onSplit={(wordIndex) => {
               const next = splitLine(lines, index, wordIndex);
               if (next === lines) return;

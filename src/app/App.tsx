@@ -19,6 +19,7 @@ import {buildLines, lineEnd, lineStart, removeSpeakerDashes, toCompositionLines,
 import {LinesPanel} from './LinesPanel';
 import {PositionPanel} from './PositionPanel';
 import {StylePanel, type SavedStyle} from './StylePanel';
+import {useHistory} from './useHistory';
 
 // Same key the old single "my style" used, so that style carries over as the last used one.
 const LAST_STYLE_KEY = 'caption-studio:style';
@@ -64,7 +65,15 @@ export const App: React.FC = () => {
   const [record, setRecord] = useState<VideoRecord | null>(null);
   const [selected, setSelected] = useState<SelectedVideo | null>(null);
   const uploadAbort = useRef<AbortController | null>(null);
-  const [lines, setLines] = useState<Line[]>([]);
+  const {
+    value: lines,
+    set: setLines,
+    undo: undoLines,
+    redo: redoLines,
+    reset: resetLines,
+    canUndo,
+    canRedo,
+  } = useHistory<Line[]>([]);
   const [activeLineIndex, setActiveLineIndex] = useState(-1);
   // When playing a single line, where to stop.
   const playUntilMs = useRef<number | null>(null);
@@ -87,7 +96,7 @@ export const App: React.FC = () => {
     setSelected(null);
     setError(null);
     setJob(null);
-    setLines([]);
+    resetLines([]);
     setRecord(null);
     setPhase('empty');
   };
@@ -117,7 +126,7 @@ export const App: React.FC = () => {
     setPhase('transcribing');
     try {
       const [words, savedLines] = await Promise.all([transcribe(record.id), getLines(record.id)]);
-      setLines(savedLines ? removeSpeakerDashes(savedLines) : buildLines(words));
+      resetLines(savedLines ? removeSpeakerDashes(savedLines) : buildLines(words));
       setPhase('editing');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -144,6 +153,22 @@ export const App: React.FC = () => {
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [lines, phase, record]);
+
+  // Cmd/Ctrl+Z undoes text edits; other text fields (search, times, colours) keep their native undo.
+  useEffect(() => {
+    if (phase !== 'editing') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      const isOtherField = target?.closest('input, textarea, select') && !target.classList.contains('line-text');
+      if (isOtherField) return;
+      e.preventDefault();
+      if (e.shiftKey) redoLines();
+      else undoLines();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [phase, undoLines, redoLines]);
 
   // Tracks the line being played, and stops at the end of a line played on its own.
   useEffect(() => {
@@ -268,7 +293,17 @@ export const App: React.FC = () => {
       ) : record && inputProps ? (
         <main>
           <aside className="text-column">
-            <h2 className="column-title">Texto ({lines.length} líneas)</h2>
+            <div className="column-head">
+              <h2 className="column-title">Texto ({lines.length} líneas)</h2>
+              <div className="history-buttons">
+                <button className="icon-button" onClick={undoLines} disabled={!canUndo} aria-label="Deshacer" title="Deshacer (⌘Z)">
+                  ↶
+                </button>
+                <button className="icon-button" onClick={redoLines} disabled={!canRedo} aria-label="Rehacer" title="Rehacer (⇧⌘Z)">
+                  ↷
+                </button>
+              </div>
+            </div>
             <LinesPanel
               lines={lines}
               activeIndex={activeLineIndex}
