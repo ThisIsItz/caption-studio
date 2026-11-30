@@ -249,6 +249,8 @@ aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap:
 .inline-check input { accent-color: var(--accent); }
 .line-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .line-actions .danger-link { margin-left: auto; }
+.text-link { align-self: center; border: none; background: transparent; color: var(--muted); font-size: 13px; padding: 2px 4px; text-decoration: underline; text-underline-offset: 3px; }
+.text-link:hover:not(:disabled) { color: var(--text); }
 .danger-link { border: none; background: transparent; color: var(--danger); font-size: 13px; padding: 4px 2px; }
 .lines-hint { text-align: center; font-size: 11px; }
 
