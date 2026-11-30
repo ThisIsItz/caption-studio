@@ -22,6 +22,7 @@ import {PositionPanel} from './PositionPanel';
 import {StylePanel, type SavedStyle} from './StylePanel';
 import {loadLanguage, MESSAGES, MessagesContext, saveLanguage, useMessages, type Language} from './i18n';
 import {SettingsMenu, type Theme} from './SettingsMenu';
+import {srtFileName, toSrt} from './srt';
 import {useHistory} from './useHistory';
 
 // Same key the old single "my style" used, so that style carries over as the last used one.
@@ -275,6 +276,16 @@ export const App: React.FC = () => {
     if (pollTimer.current) clearTimeout(pollTimer.current);
   }, []);
 
+  const downloadSrt = () => {
+    if (!record) return;
+    const url = URL.createObjectURL(new Blob([toSrt(lines)], {type: 'application/x-subrip'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = srtFileName(record.originalName);
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const rendering = job?.status === 'bundling' || job?.status === 'rendering';
 
   return (
@@ -376,6 +387,9 @@ export const App: React.FC = () => {
                   {rendering ? t.app.rendering : t.app.exportVideo}
                 </button>
                 {job ? <RenderStatus job={job} /> : null}
+                <button className="secondary" onClick={downloadSrt} disabled={lines.length === 0}>
+                  {t.app.downloadSrt}
+                </button>
               </div>
             </aside>
           </main>
