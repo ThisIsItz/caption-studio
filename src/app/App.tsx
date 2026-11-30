@@ -1,6 +1,6 @@
 import type {Caption} from '@remotion/captions';
 import {Player, type PlayerRef} from '@remotion/player';
-import {Download, Upload, X} from 'lucide-react';
+import {Download, Pause, Play, Upload, X} from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CaptionedVideo} from '../remotion/CaptionedVideo';
 import {DEFAULT_STYLE, type CaptionStyle, type CaptionedVideoProps} from '../remotion/types';
@@ -396,6 +396,13 @@ export const App: React.FC = () => {
                   compositionWidth={record.meta.width}
                   compositionHeight={record.meta.height}
                   controls
+                  renderPlayPauseButton={({playing}) =>
+                    playing ? (
+                      <Pause size={22} fill="white" strokeWidth={0} />
+                    ) : (
+                      <Play size={22} fill="white" strokeWidth={0} />
+                    )
+                  }
                   style={{width: '100%'}}
                 />
                 <CaptionDragHandle
