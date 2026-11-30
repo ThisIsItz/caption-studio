@@ -126,13 +126,16 @@ main { display: grid; grid-template-columns: 460px minmax(0, 1fr) 360px; gap: 24
 
 aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
 
-.tabs { display: flex; gap: 6px; }
-.tabs button { flex: 1; }
-.tabs button.active { border-color: var(--accent); color: var(--text); font-weight: 600; }
+/* Joined like the other selectors, so the two tabs read as one switch. */
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--input); border: 1px solid var(--border); }
+.tabs button { flex: 1; border: none; background: transparent; color: var(--muted); font-weight: 600; }
+.tabs button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
 
 .panel {
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
   display: flex; flex-direction: column; gap: 14px; max-height: 62vh; overflow-y: auto;
+  /* A thin bar without its own track, so it doesn't draw a second border inside the rounded one. */
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
 }
 
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
