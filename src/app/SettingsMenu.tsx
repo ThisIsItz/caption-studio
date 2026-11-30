@@ -40,7 +40,7 @@ export const SettingsMenu: React.FC<Props> = ({language, theme, onLanguage, onTh
         title={t.settings.open}
         onClick={() => setIsOpen((open) => !open)}
       >
-        {theme === 'dark' ? '☾' : '☀'} {language.toUpperCase()} ▾
+        ☰
       </button>
       {isOpen ? (
         <div className="settings-popover" role="dialog" aria-label={t.settings.open}>
