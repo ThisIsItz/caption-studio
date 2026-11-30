@@ -387,7 +387,12 @@ export const App: React.FC = () => {
                   {rendering ? t.app.rendering : t.app.exportVideo}
                 </button>
                 {job ? <RenderStatus job={job} /> : null}
-                <button className="secondary" onClick={downloadSrt} disabled={lines.length === 0}>
+                <button
+                  className="text-link"
+                  onClick={downloadSrt}
+                  disabled={lines.length === 0}
+                  title={t.app.downloadSrtHint}
+                >
                   {t.app.downloadSrt}
                 </button>
               </div>
