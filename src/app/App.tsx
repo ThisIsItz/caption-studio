@@ -388,7 +388,7 @@ export const App: React.FC = () => {
                 </button>
                 {job ? <RenderStatus job={job} /> : null}
                 <button
-                  className="text-link"
+                  className="secondary"
                   onClick={downloadSrt}
                   disabled={lines.length === 0}
                   title={t.app.downloadSrtHint}
