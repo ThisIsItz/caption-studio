@@ -40,7 +40,7 @@ export const PositionPanel: React.FC<Props> = ({style, onChange}) => {
     onChange({...style, [key]: value});
 
   return (
-    <div className="panel-body">
+    <div className="panel">
       <section className="setting">
         <div className="setting-head">
           <h3>{t.position.vertical}</h3>

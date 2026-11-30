@@ -126,6 +126,15 @@ main { display: grid; grid-template-columns: 460px minmax(0, 1fr) 360px; gap: 24
 
 aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
 
+/* Folder tabs: the negative margin cancels the aside gap and overlaps the panel's top border. */
+.tabs { display: flex; margin-bottom: -13px; position: relative; z-index: 1; }
+.tabs button {
+  flex: 1; border-radius: 12px 12px 0 0; padding: 10px 14px;
+  background: var(--input); color: var(--muted); font-weight: 600;
+}
+.tabs button + button { margin-left: -1px; }
+.tabs button.active { background: var(--panel); color: var(--text); border-bottom-color: var(--panel); }
+.tabs + .panel { border-top-left-radius: 0; border-top-right-radius: 0; }
 
 .panel {
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
@@ -133,7 +142,6 @@ aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap:
   /* A thin bar without its own track, so it doesn't draw a second border inside the rounded one. */
   scrollbar-width: thin; scrollbar-color: var(--border) transparent;
 }
-.panel-body { display: flex; flex-direction: column; gap: 14px; }
 
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 .field span em { font-style: normal; color: var(--text); float: right; }
