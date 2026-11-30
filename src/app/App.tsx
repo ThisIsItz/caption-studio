@@ -106,7 +106,7 @@ export const App: React.FC = () => {
     if (err instanceof ApiError && err.code) return t.errors[err.code];
     return err instanceof Error ? err.message : String(err);
   };
-  const playerRef = useRef<PlayerRef>(null);
+  const [player, setPlayer] = useState<PlayerRef | null>(null);
 
   useEffect(() => {
     if (!selected) return;
@@ -224,15 +224,18 @@ export const App: React.FC = () => {
 
   // Tracks the line being played, and stops at the end of a line played on its own.
   useEffect(() => {
-    const player = playerRef.current;
     if (phase !== 'editing' || !record || !player) return;
     const onFrame = ({detail}: {detail: {frame: number}}) => {
       const ms = (detail.frame / record.meta.fps) * 1000;
       setActiveLineIndex(lines.findIndex((line) => ms >= lineStart(line) && ms < lineEnd(line)));
-      if (playUntilMs.current !== null && ms >= playUntilMs.current) {
-        playUntilMs.current = null;
-        player.pause();
-      }
+      const endMs = playUntilMs.current;
+      if (endMs === null) return;
+      // Same rounding as the composition, which starts the next caption on this frame.
+      const endFrame = Math.floor((endMs / 1000) * record.meta.fps);
+      if (detail.frame < endFrame) return;
+      playUntilMs.current = null;
+      player.pause();
+      setTimeout(() => player.seekTo(endFrame - 1));
     };
     const onPause = () => {
       playUntilMs.current = null;
@@ -243,19 +246,19 @@ export const App: React.FC = () => {
       player.removeEventListener('frameupdate', onFrame);
       player.removeEventListener('pause', onPause);
     };
-  }, [phase, record, lines]);
+  }, [player, phase, record, lines]);
 
   const seek = useCallback(
     (ms: number) => {
       if (!record) return;
-      playerRef.current?.seekTo(Math.floor((ms / 1000) * record.meta.fps));
+      player?.seekTo(Math.floor((ms / 1000) * record.meta.fps));
     },
-    [record],
+    [player, record],
   );
 
   const playLine = (startMs: number, endMs: number) => {
     seek(startMs);
-    playerRef.current?.play();
+    player?.play();
     playUntilMs.current = endMs;
   };
 
@@ -385,7 +388,7 @@ export const App: React.FC = () => {
                 style={{width: `min(100%, calc(78vh * ${record.meta.width / record.meta.height}))`}}
               >
                 <Player
-                  ref={playerRef}
+                  ref={setPlayer}
                   component={CaptionedVideo}
                   inputProps={inputProps}
                   durationInFrames={record.meta.durationInFrames}
