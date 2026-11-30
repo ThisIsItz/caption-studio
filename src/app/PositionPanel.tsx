@@ -31,7 +31,6 @@ export const PositionPanel: React.FC<Props> = ({style, onChange}) => {
     {value: CENTER, label: t.position.center},
     {value: RIGHT, label: t.position.right},
   ];
-  // "Auto" first, then the fixed counts.
   const counts = (values: number[]) => [
     {value: null, label: t.position.auto},
     ...values.map((n) => ({value: n, label: String(n)})),

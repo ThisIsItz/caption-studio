@@ -342,7 +342,14 @@ export const App: React.FC = () => {
           </div>
         </header>
 
-        {error ? <div className="error">{error}</div> : null}
+        {error ? (
+          <div className="error">
+            {error}
+            <button className="error-dismiss" aria-label={t.app.dismiss} title={t.app.dismiss} onClick={() => setError(null)}>
+              <X size={18} />
+            </button>
+          </div>
+        ) : null}
 
         {phase === 'empty' ? (
           <DropZone onFile={handleFile} />

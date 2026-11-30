@@ -69,6 +69,12 @@ button.secondary { background: var(--input); }
 svg.lucide { flex: none; }
 
 .file-btn input { display: none; }
+.file-btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.file-btn:hover { border-color: var(--accent); }
+
+.error { display: flex; align-items: flex-start; gap: 10px; background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-text); padding: 10px 14px; border-radius: 8px; margin: 10px 0; white-space: pre-wrap; font-size: 13px; }
+.error-dismiss { margin-left: auto; border: none; background: transparent; color: inherit; font-size: 18px; line-height: 1; padding: 0 2px; opacity: 0.7; }
+.error-dismiss:hover { opacity: 1; }
 
 .transcription-card {
   width: min(100%, 460px); margin: 8vh auto 0; padding: 32px; border-radius: 20px;
@@ -341,7 +347,15 @@ kbd {
 .progress { position: relative; height: 28px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .progress div { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: 0.5; transition: width 0.3s; }
 .progress span { position: relative; display: block; text-align: center; line-height: 26px; font-size: 13px; }
-.download { display: block; text-align: center; padding: 12px; border-radius: 8px; background: #1f6f43; color: white; text-decoration: none; font-weight: 600; }
+.download { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 8px; background: #1f6f43; color: white; text-decoration: none; font-weight: 600; }
+
+@media (min-width: 1201px) {
+  .app { height: 100vh; display: flex; flex-direction: column; }
+  main { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  aside { min-height: 0; }
+  .preview { align-self: start; }
+  aside .panel, .text-column .panel { flex: 0 1 auto; min-height: 0; max-height: none; }
+}
 
 @media (max-width: 1200px) {
   main { grid-template-columns: 1fr; }

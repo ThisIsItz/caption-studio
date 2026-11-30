@@ -15,9 +15,7 @@ const es = {
   },
   app: {
     uploadAnother: 'Subir otro vídeo',
-    textTitle: (count: number) => `Texto (${count} líneas)`,
-    undo: 'Deshacer',
-    redo: 'Rehacer',
+    dismiss: 'Cerrar',
     styleTab: 'Estilo',
     positionTab: 'Posición',
     exportVideo: 'Exportar vídeo',
@@ -32,7 +30,7 @@ const es = {
   },
   upload: {
     dropHere: 'Arrastra aquí tu vídeo',
-    choose: 'Elegir vídeo',
+    choose: 'Subir vídeo',
     sizeLimit: 'Vídeos de hasta 2 GB',
     uploading: 'Subiendo vídeo…',
     generate: 'Generar subtítulos',
@@ -164,9 +162,7 @@ const en: Messages = {
   },
   app: {
     uploadAnother: 'Upload another video',
-    textTitle: (count) => `Text (${count} lines)`,
-    undo: 'Undo',
-    redo: 'Redo',
+    dismiss: 'Close',
     styleTab: 'Style',
     positionTab: 'Position',
     exportVideo: 'Export video',
@@ -181,7 +177,7 @@ const en: Messages = {
   },
   upload: {
     dropHere: 'Drop your video here',
-    choose: 'Choose video',
+    choose: 'Upload video',
     sizeLimit: 'Videos up to 2 GB',
     uploading: 'Uploading video…',
     generate: 'Generate captions',
