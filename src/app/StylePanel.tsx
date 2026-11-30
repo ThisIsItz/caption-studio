@@ -19,6 +19,7 @@ const TEXT_CASES: {value: TextCase; label: string}[] = [
   {value: 'original', label: 'Original'},
   {value: 'upper', label: 'MAYÚSCULAS'},
   {value: 'lower', label: 'minúsculas'},
+  {value: 'title', label: 'Cada Palabra'},
 ];
 const POP_STRENGTHS: {value: PopStrength; label: string}[] = [
   {value: 'subtle', label: 'Sutil'},

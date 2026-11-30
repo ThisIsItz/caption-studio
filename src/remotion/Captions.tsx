@@ -7,7 +7,7 @@ import type {CaptionStyle} from './types';
 
 /** How long a group stays on screen after its last word if nothing follows. */
 const LINGER_MS = 400;
-const TEXT_TRANSFORMS = {original: 'none', upper: 'uppercase', lower: 'lowercase'} as const;
+const TEXT_TRANSFORMS = {original: 'none', upper: 'uppercase', lower: 'lowercase', title: 'capitalize'} as const;
 // High damping grows straight to full size without overshooting; stronger pops start smaller.
 const POP_DAMPING = 200;
 const POP = {
@@ -126,7 +126,9 @@ const CaptionPage: React.FC<{page: TikTokPage; style: CaptionStyle}> = ({page, s
         }}
       >
         {page.tokens.map((token, j) => {
-          const text = style.removePunctuation ? token.text.replace(PUNCTUATION, '') : token.text;
+          const cleaned = style.removePunctuation ? token.text.replace(PUNCTUATION, '') : token.text;
+          // CSS capitalize only raises first letters, so "HOLA" is lowered first to read "Hola".
+          const text = style.textCase === 'title' ? cleaned.toLowerCase() : cleaned;
           const word = text.trimStart();
           const isForcedBreak = style.wordsPerLine !== null && j > 0 && j % style.wordsPerLine === 0;
           const lead = isForcedBreak ? <br /> : text.slice(0, text.length - word.length);

@@ -12,7 +12,7 @@ export type FontKey =
   | 'caveat'
   | 'cinzel';
 
-export type TextCase = 'original' | 'upper' | 'lower';
+export type TextCase = 'original' | 'upper' | 'lower' | 'title';
 
 export type PopStrength = 'subtle' | 'normal' | 'strong';
 
