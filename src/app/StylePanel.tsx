@@ -43,7 +43,7 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
   };
 
   return (
-    <div className="panel">
+    <div className="panel-body">
       <div className="field">
         <span>{t.style.myStyles}</span>
         <div className="row">
