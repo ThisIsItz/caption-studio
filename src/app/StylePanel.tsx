@@ -2,7 +2,7 @@ import {Plus, RotateCcw, Trash2, X} from 'lucide-react';
 import React, {useEffect, useState} from 'react';
 import {FONTS} from '../remotion/fonts';
 import {fillFor} from '../remotion/layout';
-import {Range, Segmented, Toggle} from './controls';
+import {Segmented, Slider, Toggle} from './controls';
 import {useMessages} from './i18n';
 import {DEFAULT_STYLE, type CaptionStyle, type FontKey, type PopStrength, type TextCase} from '../remotion/types';
 
@@ -29,6 +29,7 @@ const isSameStyle = (a: CaptionStyle, b: CaptionStyle) =>
 export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSave, onDelete}) => {
   const t = useMessages();
   const [name, setName] = useState('');
+  const [isNaming, setIsNaming] = useState(false);
   const set = <K extends keyof CaptionStyle>(key: K, value: CaptionStyle[K]) =>
     onChange({...style, [key]: value});
   const hasChanges = !isSameStyle(style, DEFAULT_STYLE);
@@ -40,40 +41,73 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
     e.preventDefault();
     if (!trimmedName) return;
     onSave(trimmedName);
+    stopNaming();
+  };
+
+  const stopNaming = () => {
     setName('');
+    setIsNaming(false);
   };
 
   return (
-    <div className="panel">
-      <div className="field">
-        <span>{t.style.myStyles}</span>
-        <div className="row">
-          <select
-            value={activeSaved?.name ?? ''}
-            disabled={savedStyles.length === 0}
-            onChange={(e) => {
-              const selected = savedStyles.find((saved) => saved.name === e.target.value);
-              if (selected) onChange(selected.style);
-            }}
-          >
-            <option value="" disabled>
-              {savedStyles.length === 0 ? t.style.noneSaved : t.style.choose}
-            </option>
-            {savedStyles.map((saved) => (
-              <option key={saved.name} value={saved.name}>
-                {saved.name}
+    <div className="panel-body">
+      <section className="setting">
+        <h3>{t.style.myStyles}</h3>
+        {savedStyles.length > 0 ? (
+          <div className="row">
+            <select
+              value={activeSaved?.name ?? ''}
+              onChange={(e) => {
+                const selected = savedStyles.find((saved) => saved.name === e.target.value);
+                if (selected) onChange(selected.style);
+              }}
+            >
+              <option value="" disabled>
+                {t.style.choose}
               </option>
-            ))}
-          </select>
-          <button
-            className="secondary compact"
-            disabled={!activeSaved}
-            onClick={() => activeSaved && onDelete(activeSaved.name)}
-          >
-            {t.style.delete}
+              {savedStyles.map((saved) => (
+                <option key={saved.name} value={saved.name}>
+                  {saved.name}
+                </option>
+              ))}
+            </select>
+            {activeSaved ? (
+              <button
+                className="icon-button compact"
+                aria-label={t.style.delete}
+                title={t.style.delete}
+                onClick={() => onDelete(activeSaved.name)}
+              >
+                <Trash2 size={16} />
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <small>{t.style.noneSaved}</small>
+        )}
+        {isNaming ? (
+          <form className="row" onSubmit={save}>
+            <input
+              className="text-input"
+              autoFocus
+              placeholder={t.style.namePlaceholder}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && stopNaming()}
+            />
+            <button type="submit" className="secondary compact" disabled={!trimmedName}>
+              {isOverwrite ? t.style.overwrite : t.style.save}
+            </button>
+            <button type="button" className="icon-button compact" aria-label={t.style.cancelSave} title={t.style.cancelSave} onClick={stopNaming}>
+              <X size={16} />
+            </button>
+          </form>
+        ) : (
+          <button className="add-pill save-style" onClick={() => setIsNaming(true)}>
+            <Plus size={14} /> {t.style.saveCurrent}
           </button>
-        </div>
-      </div>
+        )}
+      </section>
 
       <section className="setting">
         <h3>{t.style.font}</h3>
@@ -105,120 +139,123 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
           value={style.textCase}
           onChange={(v) => set('textCase', v)}
         />
-      </section>
-
-      <label className="field">
-        <span>{t.style.highlight}</span>
-        <select
-          value={style.highlightMode}
-          onChange={(e) => set('highlightMode', e.target.value as CaptionStyle['highlightMode'])}
-        >
-          <option value="color">{t.style.highlightByColor}</option>
-          <option value="box">{t.style.highlightByBox}</option>
-        </select>
-      </label>
-
-      <div className="colors">
-        {style.highlightMode === 'color' ? (
-          <GradientRow
-            label={t.style.highlightColor}
-            color={style.highlightColor}
-            color2={style.highlightColor2}
-            onColor={(v) => set('highlightColor', v)}
-            onColor2={(v) => set('highlightColor2', v)}
-          />
-        ) : (
-          <GradientRow
-            label={t.style.boxColor}
-            color={style.boxColor}
-            color2={style.boxColor2}
-            onColor={(v) => set('boxColor', v)}
-            onColor2={(v) => set('boxColor2', v)}
-          />
-        )}
-        <div className="color-row">
-          <span>{t.style.textColor}</span>
-          <div className="color-controls">
-            <ColorPill label={t.style.textColor} value={style.textColor} onChange={(v) => set('textColor', v)} />
-          </div>
-        </div>
-        <div className="color-row">
-          <span>{t.style.stroke}</span>
-          <div className="color-controls">
-            {style.strokeWidth > 0 ? (
-              <>
-                <ColorPill label={t.style.stroke} value={style.strokeColor} onChange={(v) => set('strokeColor', v)} />
-                <button className="icon-button" aria-label={t.style.removeStroke} title={t.style.removeStroke} onClick={() => set('strokeWidth', 0)}>
-                  ×
-                </button>
-              </>
-            ) : (
-              <button className="add-pill" onClick={() => set('strokeWidth', DEFAULT_STYLE.strokeWidth)}>
-                {t.style.addStroke}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-      {style.strokeWidth > 0 ? (
-        <Range
-          label={t.style.strokeWidth}
-          value={style.strokeWidth}
-          min={1}
-          max={MAX_STROKE_WIDTH}
-          onChange={(v) => set('strokeWidth', v)}
-        />
-      ) : null}
-
-      <div className="toggles">
-        <Toggle
-          label={t.style.pop}
-          description={t.style.popDescription}
-          checked={style.pop}
-          onChange={(v) => set('pop', v)}
-        />
-        {style.pop ? (
-          <Segmented
-            label={t.style.popStrength}
-            options={POP_STRENGTHS.map((value) => ({value, label: t.style.popStrengths[value]}))}
-            value={style.popStrength}
-            onChange={(v) => set('popStrength', v)}
-          />
-        ) : null}
-        <Toggle
-          label={t.style.blur}
-          description={style.pop ? undefined : t.style.blurNeedsPop}
-          checked={style.pop && style.blurOnPop}
-          disabled={!style.pop}
-          onChange={(v) => set('blurOnPop', v)}
-        />
-        <Toggle
-          label={t.style.drift}
-          description={t.style.driftDescription}
-          checked={style.drift}
-          onChange={(v) => set('drift', v)}
-        />
         <Toggle
           label={t.style.removePunctuation}
           description={t.style.removePunctuationDescription}
           checked={style.removePunctuation}
           onChange={(v) => set('removePunctuation', v)}
         />
-      </div>
+      </section>
 
-      <form className="row" onSubmit={save}>
-        <input
-          className="text-input"
-          placeholder={t.style.namePlaceholder}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button type="submit" className="secondary compact" disabled={!trimmedName}>
-          {isOverwrite ? t.style.overwrite : t.style.save}
-        </button>
-      </form>
-      <button className="secondary" disabled={!hasChanges} onClick={() => onChange(DEFAULT_STYLE)}>
-        {t.style.reset}
+      <section className="setting">
+        <h3>{t.style.colors}</h3>
+        <div className="colors">
+          <div className="color-row">
+            <span>{t.style.highlight}</span>
+            <div className="color-controls">
+              <select
+                aria-label={t.style.highlight}
+                value={style.highlightMode}
+                onChange={(e) => set('highlightMode', e.target.value as CaptionStyle['highlightMode'])}
+              >
+                <option value="color">{t.style.highlightByColor}</option>
+                <option value="box">{t.style.highlightByBox}</option>
+              </select>
+            </div>
+          </div>
+          {style.highlightMode === 'color' ? (
+            <GradientRow
+              label={t.style.highlightColor}
+              color={style.highlightColor}
+              color2={style.highlightColor2}
+              onColor={(v) => set('highlightColor', v)}
+              onColor2={(v) => set('highlightColor2', v)}
+            />
+          ) : (
+            <GradientRow
+              label={t.style.boxColor}
+              color={style.boxColor}
+              color2={style.boxColor2}
+              onColor={(v) => set('boxColor', v)}
+              onColor2={(v) => set('boxColor2', v)}
+            />
+          )}
+          <div className="color-row">
+            <span>{t.style.textColor}</span>
+            <div className="color-controls">
+              <ColorPill label={t.style.textColor} value={style.textColor} onChange={(v) => set('textColor', v)} />
+            </div>
+          </div>
+          <div className="color-row">
+            <span>{t.style.stroke}</span>
+            <div className="color-controls">
+              {style.strokeWidth > 0 ? (
+                <>
+                  <ColorPill label={t.style.stroke} value={style.strokeColor} onChange={(v) => set('strokeColor', v)} />
+                  <button className="icon-button" aria-label={t.style.removeStroke} title={t.style.removeStroke} onClick={() => set('strokeWidth', 0)}>
+                    <X size={16} />
+                  </button>
+                </>
+              ) : (
+                <button className="add-pill" onClick={() => set('strokeWidth', DEFAULT_STYLE.strokeWidth)}>
+                  <Plus size={14} /> {t.style.addStroke}
+                </button>
+              )}
+            </div>
+          </div>
+          {style.strokeWidth > 0 ? (
+            <div className="color-row">
+              <span>{t.style.strokeWidth}</span>
+              <div className="color-controls">
+                <Slider
+                  label={t.style.strokeWidth}
+                  value={style.strokeWidth}
+                  min={1}
+                  max={MAX_STROKE_WIDTH}
+                  onChange={(v) => set('strokeWidth', v)}
+                />
+                <span className="setting-value">{style.strokeWidth}</span>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="setting">
+        <h3>{t.style.animation}</h3>
+        <div className="toggles">
+          <Toggle
+            label={t.style.pop}
+            description={t.style.popDescription}
+            checked={style.pop}
+            onChange={(v) => set('pop', v)}
+          />
+          {style.pop ? (
+            <Segmented
+              label={t.style.popStrength}
+              options={POP_STRENGTHS.map((value) => ({value, label: t.style.popStrengths[value]}))}
+              value={style.popStrength}
+              onChange={(v) => set('popStrength', v)}
+            />
+          ) : null}
+          <Toggle
+            label={t.style.blur}
+            description={style.pop ? undefined : t.style.blurNeedsPop}
+            checked={style.pop && style.blurOnPop}
+            disabled={!style.pop}
+            onChange={(v) => set('blurOnPop', v)}
+          />
+          <Toggle
+            label={t.style.drift}
+            description={t.style.driftDescription}
+            checked={style.drift}
+            onChange={(v) => set('drift', v)}
+          />
+        </div>
+      </section>
+
+      <button className="secondary icon-text" disabled={!hasChanges} onClick={() => onChange(DEFAULT_STYLE)}>
+        <RotateCcw size={16} /> {t.style.reset}
       </button>
     </div>
   );

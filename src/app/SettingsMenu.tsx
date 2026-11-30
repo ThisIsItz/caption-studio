@@ -17,7 +17,6 @@ export const SettingsMenu: React.FC<Props> = ({language, theme, onLanguage, onTh
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Closes on a click outside the menu or on Escape.
   useEffect(() => {
     if (!isOpen) return;
     const onPointerDown = (e: PointerEvent) => {

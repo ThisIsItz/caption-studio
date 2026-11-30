@@ -1,22 +1,44 @@
 import React from 'react';
 
+type SliderProps = {
+  label?: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (v: number) => void;
+};
+
+export const Slider: React.FC<SliderProps> = ({label, value, min, max, step = 1, onChange}) => (
+  <input
+    type="range"
+    className="slider"
+    aria-label={label}
+    min={min}
+    max={max}
+    step={step}
+    value={value}
+    style={{'--fill': `${((value - min) / (max - min)) * 100}%`} as React.CSSProperties}
+    onChange={(e) => onChange(Number(e.target.value))}
+  />
+);
+
 export const Range: React.FC<{
   label: string;
-  hint?: string;
   value: number;
   min: number;
   max: number;
   step?: number;
   format?: (v: number) => string;
   onChange: (v: number) => void;
-}> = ({label, hint, value, min, max, step = 1, format = String, onChange}) => (
-  <label className="field">
-    <span>
-      {label} <em>{format(value)}</em>
-    </span>
-    <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-    {hint ? <small>{hint}</small> : null}
-  </label>
+}> = ({label, value, min, max, step = 1, format = String, onChange}) => (
+  <section className="setting">
+    <div className="setting-head">
+      <h3>{label}</h3>
+      <span className="setting-value">{format(value)}</span>
+    </div>
+    <Slider label={label} value={value} min={min} max={max} step={step} onChange={onChange} />
+  </section>
 );
 
 type Option<T> = {value: T; label: React.ReactNode; title?: string};

@@ -21,6 +21,7 @@ import {
   type VideoRecord,
 } from './api';
 import {CaptionDragHandle} from './CaptionDragHandle';
+import {Segmented} from './controls';
 import {buildLines, lineEnd, lineStart, removeSpeakerDashes, toCompositionLines, type Line} from './lines';
 import {LinesPanel} from './LinesPanel';
 import {PositionPanel} from './PositionPanel';
@@ -398,26 +399,30 @@ export const App: React.FC = () => {
             </section>
 
             <aside>
-              <div className="tabs">
-                <button className={tab === 'style' ? 'active' : ''} onClick={() => setTab('style')}>
-                  {t.app.styleTab}
-                </button>
-                <button className={tab === 'position' ? 'active' : ''} onClick={() => setTab('position')}>
-                  {t.app.positionTab}
-                </button>
+              <div className="panel settings-panel">
+                <div className="panel-tabs">
+                  <Segmented
+                    label={`${t.app.styleTab} / ${t.app.positionTab}`}
+                    options={[
+                      {value: 'style', label: t.app.styleTab},
+                      {value: 'position', label: t.app.positionTab},
+                    ]}
+                    value={tab}
+                    onChange={setTab}
+                  />
+                </div>
+                {tab === 'style' ? (
+                  <StylePanel
+                    style={style}
+                    savedStyles={savedStyles}
+                    onChange={setStyle}
+                    onSave={saveStyle}
+                    onDelete={deleteStyle}
+                  />
+                ) : (
+                  <PositionPanel style={style} onChange={setStyle} />
+                )}
               </div>
-
-              {tab === 'style' ? (
-                <StylePanel
-                  style={style}
-                  savedStyles={savedStyles}
-                  onChange={setStyle}
-                  onSave={saveStyle}
-                  onDelete={deleteStyle}
-                />
-              ) : (
-                <PositionPanel style={style} onChange={setStyle} />
-              )}
               {savedMsg ? <div className="toast">{savedMsg}</div> : null}
 
               <div className="render">

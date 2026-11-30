@@ -1,7 +1,7 @@
 import React from 'react';
 import {POSITION_X_MAX, POSITION_X_MIN, POSITION_Y_MAX, POSITION_Y_MIN} from '../remotion/layout';
 import {DEFAULT_STYLE, type CaptionStyle} from '../remotion/types';
-import {Range, Segmented} from './controls';
+import {Range, Segmented, Slider} from './controls';
 import {useMessages} from './i18n';
 
 const TOP = 20;
@@ -40,19 +40,18 @@ export const PositionPanel: React.FC<Props> = ({style, onChange}) => {
     onChange({...style, [key]: value});
 
   return (
-    <div className="panel">
+    <div className="panel-body">
       <section className="setting">
         <div className="setting-head">
           <h3>{t.position.vertical}</h3>
           <small>{t.position.dragTip}</small>
         </div>
-        <input
-          type="range"
-          aria-label={t.position.vertical}
+        <Slider
+          label={t.position.vertical}
           min={POSITION_Y_MIN}
           max={POSITION_Y_MAX}
           value={style.positionY}
-          onChange={(e) => set('positionY', Number(e.target.value))}
+          onChange={(v) => set('positionY', v)}
         />
         <Segmented
           label={t.position.vertical}
@@ -64,13 +63,12 @@ export const PositionPanel: React.FC<Props> = ({style, onChange}) => {
 
       <section className="setting">
         <h3>{t.position.horizontal}</h3>
-        <input
-          type="range"
-          aria-label={t.position.horizontal}
+        <Slider
+          label={t.position.horizontal}
           min={POSITION_X_MIN}
           max={POSITION_X_MAX}
           value={style.positionX}
-          onChange={(e) => set('positionX', Number(e.target.value))}
+          onChange={(v) => set('positionX', v)}
         />
         <Segmented
           label={t.position.horizontal}
