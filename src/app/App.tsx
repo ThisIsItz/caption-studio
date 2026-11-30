@@ -1,3 +1,4 @@
+import type {Caption} from '@remotion/captions';
 import {Player, type PlayerRef} from '@remotion/player';
 import {Download, Upload, X} from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -5,15 +6,18 @@ import {CaptionedVideo} from '../remotion/CaptionedVideo';
 import {DEFAULT_STYLE, type CaptionStyle, type CaptionedVideoProps} from '../remotion/types';
 import {
   ApiError,
+  cancelTranscription,
   findVideo,
   fingerprintOf,
   getLines,
+  getTranscription,
   getRender,
   saveLines,
   startRender,
-  transcribe,
+  startTranscription,
   uploadVideo,
   type RenderJob,
+  type TranscribeJob,
   type VideoRecord,
 } from './api';
 import {CaptionDragHandle} from './CaptionDragHandle';
@@ -24,6 +28,7 @@ import {StylePanel, type SavedStyle} from './StylePanel';
 import {loadLanguage, MESSAGES, MessagesContext, saveLanguage, useMessages, type Language} from './i18n';
 import {SettingsMenu, type Theme} from './SettingsMenu';
 import {srtFileName, toSrt} from './srt';
+import {TranscriptionCard} from './TranscriptionCard';
 import {useHistory} from './useHistory';
 
 // Same key the old single "my style" used, so that style carries over as the last used one.
@@ -33,6 +38,9 @@ const TOAST_MS = 2000;
 // Waits for a pause in typing before saving your edits to the server.
 const SAVE_DELAY_MS = 800;
 const THEME_KEY = 'caption-studio:theme';
+const TRANSCRIPTION_POLL_MS = 500;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const loadTheme = (): Theme => {
   const saved = localStorage.getItem(THEME_KEY);
@@ -68,6 +76,9 @@ export const App: React.FC = () => {
   const [record, setRecord] = useState<VideoRecord | null>(null);
   const [selected, setSelected] = useState<SelectedVideo | null>(null);
   const uploadAbort = useRef<AbortController | null>(null);
+  const [transcription, setTranscription] = useState<TranscribeJob | null>(null);
+  const transcriptionJobId = useRef<string | null>(null);
+  const transcriptionRun = useRef(0);
   const {
     value: lines,
     set: setLines,
@@ -77,6 +88,7 @@ export const App: React.FC = () => {
     canUndo,
     canRedo,
   } = useHistory<Line[]>([]);
+  const [transcriptWords, setTranscriptWords] = useState<Caption[]>([]);
   const [activeLineIndex, setActiveLineIndex] = useState(-1);
   // When playing a single line, where to stop.
   const playUntilMs = useRef<number | null>(null);
@@ -89,7 +101,6 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const [language, setLanguage] = useState<Language>(loadLanguage);
   const t = MESSAGES[language];
-  // Known server errors in the interface language; anything else as it came.
   const describeError = (err: unknown) => {
     if (err instanceof ApiError && err.code) return t.errors[err.code];
     return err instanceof Error ? err.message : String(err);
@@ -107,6 +118,7 @@ export const App: React.FC = () => {
     setError(null);
     setJob(null);
     resetLines([]);
+    setTranscriptWords([]);
     setRecord(null);
     setPhase('empty');
   };
@@ -130,18 +142,47 @@ export const App: React.FC = () => {
     }
   };
 
+  const transcribeVideo = async (id: string, run: number) => {
+    const started = await startTranscription(id);
+    if ('captions' in started) return started.captions;
+    transcriptionJobId.current = started.jobId;
+    for (;;) {
+      const job = await getTranscription(started.jobId);
+      if (run !== transcriptionRun.current) return null;
+      setTranscription(job);
+      if (job.status === 'done') return job.captions ?? [];
+      if (job.status === 'error') throw new Error(job.error ?? 'Transcription failed.');
+      await wait(TRANSCRIPTION_POLL_MS);
+    }
+  };
+
   const generateCaptions = async () => {
     if (!record) return;
+    const run = ++transcriptionRun.current;
     setError(null);
+    setTranscription(null);
     setPhase('transcribing');
     try {
-      const [words, savedLines] = await Promise.all([transcribe(record.id), getLines(record.id)]);
+      const [words, savedLines] = await Promise.all([transcribeVideo(record.id, run), getLines(record.id)]);
+      if (!words || run !== transcriptionRun.current) return;
+      setTranscriptWords(words);
       resetLines(savedLines ? removeSpeakerDashes(savedLines) : buildLines(words));
       setPhase('editing');
     } catch (err) {
+      if (run !== transcriptionRun.current) return;
       setError(describeError(err));
       setPhase('ready');
+    } finally {
+      if (run === transcriptionRun.current) transcriptionJobId.current = null;
     }
+  };
+
+  const cancelCaptions = () => {
+    transcriptionRun.current++;
+    const jobId = transcriptionJobId.current;
+    transcriptionJobId.current = null;
+    setPhase('ready');
+    if (jobId) cancelTranscription(jobId).catch((err: unknown) => setError(describeError(err)));
   };
 
   const compositionLines = useMemo(() => toCompositionLines(lines), [lines]);
@@ -304,7 +345,9 @@ export const App: React.FC = () => {
 
         {phase === 'empty' ? (
           <DropZone onFile={handleFile} />
-        ) : (phase === 'uploading' || phase === 'ready' || phase === 'transcribing') && selected ? (
+        ) : phase === 'transcribing' ? (
+          <TranscriptionCard job={transcription} onCancel={cancelCaptions} />
+        ) : (phase === 'uploading' || phase === 'ready') && selected ? (
           <VideoCard
             key={selected.previewUrl}
             video={selected}
@@ -494,7 +537,7 @@ const formatDuration = (totalSeconds: number) => {
 
 const VideoCard: React.FC<{
   video: SelectedVideo;
-  phase: 'uploading' | 'ready' | 'transcribing';
+  phase: 'uploading' | 'ready';
   onGenerate: () => void;
   onRemove: () => void;
 }> = ({video, phase, onGenerate, onRemove}) => {
@@ -530,17 +573,14 @@ const VideoCard: React.FC<{
         ) : (
           <>
             <span className="spinner small" />
-            {t.upload[phase]}
+            {t.upload.uploading}
           </>
         )}
       </button>
-      {phase === 'transcribing' ? (
-        <small>{t.upload.transcribeNote}</small>
-      ) : (
-        <button className="pill-ghost" onClick={onRemove}>
-          {t.upload.remove}
-        </button>
-      )}
+      <button className="pill-ghost" onClick={onRemove}>
+        <X size={16} />
+        {t.upload.remove}
+      </button>
     </div>
   );
 };

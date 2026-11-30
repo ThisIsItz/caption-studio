@@ -2,9 +2,9 @@ import {spawn} from 'node:child_process';
 import {ROOT} from './paths';
 
 /** Runs a command and resolves with its stdout. Rejects with the tail of stderr on failure. */
-export function run(cmd: string, args: string[]): Promise<string> {
+export function run(cmd: string, args: string[], signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, {cwd: ROOT});
+    const child = spawn(cmd, args, {cwd: ROOT, signal});
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d) => (stdout += d));

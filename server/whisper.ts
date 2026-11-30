@@ -29,14 +29,27 @@ export function ensureWhisper(): Promise<void> {
   return ready;
 }
 
-export async function transcribeVideo(videoPath: string): Promise<Caption[]> {
+export type TranscribeStep = 'extracting' | 'transcribing' | 'building';
+
+type TranscribeOptions = {
+  signal: AbortSignal;
+  onStep: (step: TranscribeStep) => void;
+  onProgress: (progress: number) => void;
+};
+
+export async function transcribeVideo(
+  videoPath: string,
+  {signal, onStep, onProgress}: TranscribeOptions,
+): Promise<Caption[]> {
+  onStep('extracting');
   await ensureWhisper();
 
   // whisper.cpp needs 16 kHz mono WAV.
   const wavPath = videoPath.replace(/\.[^.]+$/, '') + '.wav';
-  await run('npx', ['remotion', 'ffmpeg', '-i', videoPath, '-ar', '16000', '-ac', '1', wavPath, '-y']);
+  await run('npx', ['remotion', 'ffmpeg', '-i', videoPath, '-ar', '16000', '-ac', '1', wavPath, '-y'], signal);
 
   try {
+    onStep('transcribing');
     const output = await transcribe({
       inputPath: wavPath,
       whisperPath: WHISPER_PATH,
@@ -44,7 +57,10 @@ export async function transcribeVideo(videoPath: string): Promise<Caption[]> {
       model: MODEL,
       language: LANGUAGE,
       tokenLevelTimestamps: true,
+      signal,
+      onProgress,
     });
+    onStep('building');
     const {captions} = toCaptions({whisperCppOutput: output});
     return tokensToWords(captions);
   } finally {

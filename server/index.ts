@@ -17,7 +17,7 @@ import {
   type VideoRecord,
 } from './records';
 import {getJob, startRender} from './render';
-import {transcribeVideo} from './whisper';
+import {cancelTranscription, getTranscription, startTranscription} from './transcription';
 
 fs.mkdirSync(UPLOADS, {recursive: true});
 fs.mkdirSync(OUT, {recursive: true});
@@ -94,13 +94,23 @@ app.post('/api/transcribe', async (req, res) => {
     const record = readRecord(req.body?.id);
     const saved = readWords(record.id);
     if (saved) return res.json({captions: saved});
-    console.log(`Transcribiendo ${record.originalName}…`);
-    const captions = await transcribeVideo(path.join(UPLOADS, record.fileName));
-    saveWords(record.id, captions);
-    res.json({captions});
+    res.json({jobId: startTranscription(record)});
   } catch (err) {
     fail(res, err);
   }
+});
+
+app.get('/api/transcribe/:jobId', (req, res) => {
+  const job = getTranscription(req.params.jobId);
+  if (!job) return fail(res, new AppError('transcriptionNotFound', 'Transcription not found.', NOT_FOUND));
+  res.json(job);
+});
+
+app.delete('/api/transcribe/:jobId', (req, res) => {
+  if (!cancelTranscription(req.params.jobId)) {
+    return fail(res, new AppError('transcriptionNotFound', 'Transcription not found.', NOT_FOUND));
+  }
+  res.json({ok: true});
 });
 
 app.get('/api/videos/:id/lines', (req, res) => {

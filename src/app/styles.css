@@ -70,7 +70,35 @@ svg.lucide { flex: none; }
 
 .file-btn input { display: none; }
 
-.error { background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-text); padding: 10px 14px; border-radius: 8px; margin: 10px 0; white-space: pre-wrap; font-size: 13px; }
+.transcription-card {
+  width: min(100%, 460px); margin: 8vh auto 0; padding: 32px; border-radius: 20px;
+  background: var(--panel); border: 1px solid var(--border); box-shadow: 0 20px 50px rgb(0 0 0 / 0.12);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.transcription-card h2 { margin: 0; text-align: center; font-size: 22px; letter-spacing: -0.02em; }
+.transcription-step { margin: -6px 0 6px; text-align: center; color: var(--muted); }
+.transcription-progress { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.transcription-progress strong { color: var(--accent); font-size: 15px; }
+.transcription-bar { height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.transcription-bar div { height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.4s; }
+.transcription-steps { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.transcription-steps li { position: relative; display: flex; align-items: center; gap: 14px; color: var(--muted); }
+.transcription-steps li.current { color: var(--text); font-weight: 600; }
+.transcription-steps li.pending { opacity: 0.55; }
+.transcription-steps li:not(:last-child)::after {
+  content: ''; position: absolute; left: 10px; top: 22px; height: 18px; width: 2px; background: var(--border);
+}
+.step-dot {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 12px; color: white;
+}
+.done .step-dot { background: var(--success); border-color: var(--success); }
+.current .step-dot { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.transcription-footer {
+  margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted); font-size: 13px;
+}
+.transcription-footer span { font-variant-numeric: tabular-nums; }
 
 .dropzone {
   border: 2px dashed var(--border); border-radius: 16px; height: 60vh; cursor: pointer; gap: 18px;

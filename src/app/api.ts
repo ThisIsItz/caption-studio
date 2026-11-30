@@ -17,7 +17,6 @@ export type RenderJob = {
   error?: string;
 };
 
-// Carries the server's error code, if any, so the interface can explain it in its own language.
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -52,15 +51,29 @@ export async function uploadVideo(file: File, signal: AbortSignal): Promise<Vide
   return json(await fetch('/api/upload', {method: 'POST', body: form, signal}));
 }
 
-export async function transcribe(id: string): Promise<Caption[]> {
-  const body = await json<{captions: Caption[]}>(
+export type TranscribeJob = {
+  status: 'extracting' | 'transcribing' | 'building' | 'done' | 'error';
+  progress: number;
+  captions?: Caption[];
+  error?: string;
+};
+
+export async function startTranscription(id: string): Promise<{captions: Caption[]} | {jobId: string}> {
+  return json(
     await fetch('/api/transcribe', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({id}),
     }),
   );
-  return body.captions;
+}
+
+export async function getTranscription(jobId: string): Promise<TranscribeJob> {
+  return json(await fetch(`/api/transcribe/${jobId}`));
+}
+
+export async function cancelTranscription(jobId: string): Promise<void> {
+  await json(await fetch(`/api/transcribe/${jobId}`, {method: 'DELETE'}));
 }
 
 export async function getLines(id: string): Promise<Line[] | null> {

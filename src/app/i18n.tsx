@@ -35,10 +35,15 @@ const es = {
     choose: 'Elegir vídeo',
     sizeLimit: 'Vídeos de hasta 2 GB',
     uploading: 'Subiendo vídeo…',
-    transcribing: 'Generando subtítulos…',
     generate: 'Generar subtítulos',
-    transcribeNote: 'Puede tardar más o menos lo que dura el vídeo.',
-    remove: '× Quitar',
+    remove: 'Quitar',
+  },
+  transcription: {
+    title: 'Generando tus subtítulos',
+    inProgress: 'En curso',
+    steps: {extracting: 'Extrayendo el audio', transcribing: 'Transcribiendo', building: 'Creando los subtítulos'},
+    note: 'Puede tardar más o menos lo que dura el vídeo.',
+    cancel: 'Cancelar',
   },
   lines: {
     find: 'Buscar palabra',
@@ -125,6 +130,7 @@ const es = {
     missingLines: 'Faltan las líneas de texto.',
     missingCaptionsOrStyle: 'Faltan los subtítulos o el estilo.',
     renderNotFound: 'No se encuentra la exportación. Vuelve a exportar el vídeo.',
+    transcriptionNotFound: 'Se ha perdido la transcripción. Vuelve a generar los subtítulos.',
   } satisfies Record<ErrorCode, string>,
 };
 
@@ -160,10 +166,15 @@ const en: Messages = {
     choose: 'Choose video',
     sizeLimit: 'Videos up to 2 GB',
     uploading: 'Uploading video…',
-    transcribing: 'Generating captions…',
     generate: 'Generate captions',
-    transcribeNote: 'It can take about as long as the video.',
-    remove: '× Remove',
+    remove: 'Remove',
+  },
+  transcription: {
+    title: 'Generating your captions',
+    inProgress: 'In progress',
+    steps: {extracting: 'Extracting audio', transcribing: 'Transcribing', building: 'Building captions'},
+    note: 'It can take about as long as the video.',
+    cancel: 'Cancel',
   },
   lines: {
     find: 'Find word',
@@ -249,6 +260,7 @@ const en: Messages = {
     missingLines: 'The text lines are missing.',
     missingCaptionsOrStyle: 'The captions or the style are missing.',
     renderNotFound: "Can't find the export. Export the video again.",
+    transcriptionNotFound: 'The transcription was lost. Generate the captions again.',
   },
 };
 

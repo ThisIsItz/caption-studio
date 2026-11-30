@@ -1,4 +1,3 @@
-// Errors the app can explain to the user; the client shows them in the interface language.
 export type ErrorCode =
   | 'missingFingerprint'
   | 'noVideoReceived'
@@ -9,7 +8,8 @@ export type ErrorCode =
   | 'unreadableDuration'
   | 'missingLines'
   | 'missingCaptionsOrStyle'
-  | 'renderNotFound';
+  | 'renderNotFound'
+  | 'transcriptionNotFound';
 
 const BAD_REQUEST = 400;
 
