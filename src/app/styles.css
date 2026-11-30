@@ -63,6 +63,10 @@ button, .file-btn {
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.primary { background: var(--accent); border-color: var(--accent); color: white; font-weight: 600; width: 100%; padding: 12px; }
 button.secondary { background: var(--input); }
+.icon-text, .icon-button, .error-dismiss, .settings-toggle, .pill-ghost, .render button, .segmented button, .drag-hint {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+svg.lucide { flex: none; }
 
 .file-btn input { display: none; }
 

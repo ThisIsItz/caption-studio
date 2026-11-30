@@ -19,7 +19,7 @@ export const Range: React.FC<{
   </label>
 );
 
-type Option<T> = {value: T; label: string; title?: string};
+type Option<T> = {value: T; label: React.ReactNode; title?: string};
 
 export const Segmented = <T extends string | number | null>({
   label,

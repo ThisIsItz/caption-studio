@@ -1,4 +1,5 @@
 import {Player, type PlayerRef} from '@remotion/player';
+import {Download, Upload, X} from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CaptionedVideo} from '../remotion/CaptionedVideo';
 import {DEFAULT_STYLE, type CaptionStyle, type CaptionedVideoProps} from '../remotion/types';
@@ -393,6 +394,7 @@ export const App: React.FC = () => {
                   disabled={lines.length === 0}
                   title={t.app.downloadSrtHint}
                 >
+                  <Download size={16} />
                   {t.app.downloadSrt}
                 </button>
               </div>
@@ -410,6 +412,7 @@ const RenderStatus: React.FC<{job: RenderJob}> = ({job}) => {
   if (job.status === 'done' && job.url) {
     return (
       <a className="download" href={job.url} download>
+        <Download size={16} />
         {t.app.download}
       </a>
     );
@@ -426,6 +429,7 @@ const FilePicker: React.FC<{onFile: (f: File) => void}> = ({onFile}) => {
   const t = useMessages();
   return (
     <label className="file-btn">
+      <Upload size={16} />
       {t.app.uploadAnother}
       <input
         type="file"

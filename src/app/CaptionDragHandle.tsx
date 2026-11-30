@@ -1,3 +1,4 @@
+import {Move} from 'lucide-react';
 import React, {useRef, useState} from 'react';
 import {
   captionWidthPercent,
@@ -78,7 +79,9 @@ export const CaptionDragHandle: React.FC<Props> = ({positionX, positionY, fontSi
         onPointerUp={() => setGrabOffset(null)}
         onPointerCancel={() => setGrabOffset(null)}
       >
-        <span className="drag-hint">{t.position.dragHint}</span>
+        <span className="drag-hint">
+          <Move size={14} /> {t.position.dragHint}
+        </span>
       </div>
     </div>
   );

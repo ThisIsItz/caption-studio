@@ -1,3 +1,4 @@
+import {ChevronUp, Ellipsis, Play, Redo2, Search, Trash2, TriangleAlert, Undo2, X} from 'lucide-react';
 import React, {useEffect, useRef, useState} from 'react';
 import {
   deleteLine,
@@ -240,7 +241,9 @@ const LineRow: React.FC<RowProps> = ({
             onBlur={() => setDraft(text)}
           />
           {doubtful.length > 0 ? (
-            <small className="doubtful-note">{t.lines.lowConfidence}</small>
+            <small className="doubtful-note">
+              <TriangleAlert size={14} /> {t.lines.lowConfidence}
+            </small>
           ) : null}
         </div>
       </div>

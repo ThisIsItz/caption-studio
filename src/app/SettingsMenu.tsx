@@ -1,3 +1,4 @@
+import {Menu, Moon, Sun} from 'lucide-react';
 import React, {useEffect, useRef, useState} from 'react';
 import {Segmented} from './controls';
 import {LANGUAGES, useMessages, type Language} from './i18n';
@@ -40,7 +41,7 @@ export const SettingsMenu: React.FC<Props> = ({language, theme, onLanguage, onTh
         title={t.settings.open}
         onClick={() => setIsOpen((open) => !open)}
       >
-        ☰
+        <Menu size={18} />
       </button>
       {isOpen ? (
         <div className="settings-popover" role="dialog" aria-label={t.settings.open}>
@@ -53,8 +54,8 @@ export const SettingsMenu: React.FC<Props> = ({language, theme, onLanguage, onTh
             <Segmented
               label={t.settings.theme}
               options={[
-                {value: 'light', label: `☀ ${t.settings.light}`},
-                {value: 'dark', label: `☾ ${t.settings.dark}`},
+                {value: 'light', label: <><Sun size={14} /> {t.settings.light}</>},
+                {value: 'dark', label: <><Moon size={14} /> {t.settings.dark}</>},
               ]}
               value={theme}
               onChange={onTheme}

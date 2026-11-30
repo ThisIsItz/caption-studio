@@ -1,3 +1,4 @@
+import {Plus, RotateCcw, Trash2, X} from 'lucide-react';
 import React, {useEffect, useState} from 'react';
 import {FONTS} from '../remotion/fonts';
 import {fillFor} from '../remotion/layout';
@@ -270,13 +271,13 @@ const GradientRow: React.FC<{
           <>
             <ColorPill label={t.style.secondColor(label)} value={color2} onChange={onColor2} />
             <button className="icon-button" aria-label={t.style.removeGradient} title={t.style.removeGradient} onClick={() => onColor2(null)}>
-              ×
+              <X size={16} />
             </button>
           </>
         ) : (
           <button className="add-pill" onClick={() => onColor2(DEFAULT_GRADIENT_END)}>
             <span className="swatch small" style={{background: fillFor(color, DEFAULT_GRADIENT_END)}} />
-            {t.style.addGradient}
+            <Plus size={14} /> {t.style.addGradient}
           </button>
         )}
       </div>
