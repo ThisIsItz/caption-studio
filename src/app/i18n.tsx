@@ -61,6 +61,8 @@ const es = {
     font: 'Fuente',
     textCase: 'Mayúsculas',
     textCases: {original: 'Original', upper: 'MAYÚSCULAS', lower: 'minúsculas', title: 'Cada Palabra'},
+    // Short samples for the selector buttons; the full names above are their tooltips.
+    textCaseSamples: {original: 'Original', upper: 'AA', lower: 'aa', title: 'Aa Aa'},
     highlight: 'Resaltar la palabra que se dice',
     highlightByColor: 'Cambiando el color',
     highlightByBox: 'Con una caja detrás',
@@ -170,6 +172,7 @@ const en: Messages = {
     font: 'Font',
     textCase: 'Capitalization',
     textCases: {original: 'Original', upper: 'UPPERCASE', lower: 'lowercase', title: 'Title Case'},
+    textCaseSamples: {original: 'Original', upper: 'AA', lower: 'aa', title: 'Aa Aa'},
     highlight: 'Highlight the spoken word',
     highlightByColor: 'By changing its color',
     highlightByBox: 'With a box behind it',

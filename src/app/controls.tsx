@@ -19,7 +19,7 @@ export const Range: React.FC<{
   </label>
 );
 
-type Option<T> = {value: T; label: string};
+type Option<T> = {value: T; label: string; title?: string};
 
 export const Segmented = <T extends string | number | null>({
   label,
@@ -38,6 +38,8 @@ export const Segmented = <T extends string | number | null>({
         key={String(option.value)}
         role="radio"
         aria-checked={option.value === value}
+        aria-label={option.title}
+        title={option.title}
         className={option.value === value ? 'active' : ''}
         onClick={() => onChange(option.value)}
       >

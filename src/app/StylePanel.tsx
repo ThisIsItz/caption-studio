@@ -96,7 +96,11 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
         <h3>{t.style.textCase}</h3>
         <Segmented
           label={t.style.textCase}
-          options={TEXT_CASES.map((value) => ({value, label: t.style.textCases[value]}))}
+          options={TEXT_CASES.map((value) => ({
+            value,
+            label: t.style.textCaseSamples[value],
+            title: t.style.textCases[value],
+          }))}
           value={style.textCase}
           onChange={(v) => set('textCase', v)}
         />
