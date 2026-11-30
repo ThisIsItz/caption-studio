@@ -126,10 +126,15 @@ main { display: grid; grid-template-columns: 460px minmax(0, 1fr) 360px; gap: 24
 
 aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
 
-/* Joined like the other selectors, so the two tabs read as one switch. */
-.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--input); border: 1px solid var(--border); }
-.tabs button { flex: 1; border: none; background: transparent; color: var(--muted); font-weight: 600; }
-.tabs button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
+/* Folder tabs: the negative margin cancels the aside gap and overlaps the panel's top border. */
+.tabs { display: flex; margin-bottom: -13px; position: relative; z-index: 1; }
+.tabs button {
+  flex: 1; border-radius: 12px 12px 0 0; padding: 10px 14px;
+  background: var(--input); color: var(--muted); font-weight: 600;
+}
+.tabs button + button { margin-left: -1px; }
+.tabs button.active { background: var(--panel); color: var(--text); border-bottom-color: var(--panel); }
+.tabs + .panel { border-top-left-radius: 0; border-top-right-radius: 0; }
 
 .panel {
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
