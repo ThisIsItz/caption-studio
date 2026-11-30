@@ -297,11 +297,13 @@ select {
 }
 .line { border: 1px solid transparent; border-radius: 12px; padding: 8px; cursor: text; }
 .line:hover { background: var(--input); }
-.line.active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .line.doubtful { border-color: var(--warning-border); background: var(--warning-bg); }
 .line.selected { border-color: var(--border); background: var(--input); }
 .line.selected .line-text-wrap { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 8px; background: var(--panel); }
 .line.selected .line-text { padding: 6px 8px; }
+.line.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.line.active .time-chip { border-color: var(--accent); }
+.line.active .time-chip button { color: var(--accent); }
 .delete-line { align-self: center; }
 .delete-line:hover { color: var(--danger); }
 .line-main { display: flex; align-items: flex-start; gap: 10px; }

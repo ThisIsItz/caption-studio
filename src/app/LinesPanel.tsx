@@ -116,8 +116,9 @@ export const LinesPanel: React.FC<Props> = ({
 
   // Follows playback, unless you're typing in the list.
   useEffect(() => {
-    if (!activeId || listRef.current?.contains(document.activeElement)) return;
-    rows.current.get(activeId)?.scrollIntoView({block: 'nearest'});
+    const isTyping = document.activeElement instanceof HTMLInputElement && listRef.current?.contains(document.activeElement);
+    if (!activeId || isTyping) return;
+    rows.current.get(activeId)?.scrollIntoView({block: 'center', behavior: 'smooth'});
   }, [activeId]);
 
   const updateLine = (index: number, line: Line, mergeKey?: string) =>
