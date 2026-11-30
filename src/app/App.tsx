@@ -40,6 +40,7 @@ const TOAST_MS = 2000;
 const SAVE_DELAY_MS = 800;
 const THEME_KEY = 'caption-studio:theme';
 const TRANSCRIPTION_POLL_MS = 500;
+const TRANSCRIPTION_DONE_HOLD_MS = 600;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -151,7 +152,10 @@ export const App: React.FC = () => {
       const job = await getTranscription(started.jobId);
       if (run !== transcriptionRun.current) return null;
       setTranscription(job);
-      if (job.status === 'done') return job.captions ?? [];
+      if (job.status === 'done') {
+        await wait(TRANSCRIPTION_DONE_HOLD_MS);
+        return job.captions ?? [];
+      }
       if (job.status === 'error') throw new Error(job.error ?? 'Transcription failed.');
       await wait(TRANSCRIPTION_POLL_MS);
     }
@@ -357,7 +361,11 @@ export const App: React.FC = () => {
         {phase === 'empty' ? (
           <DropZone onFile={handleFile} />
         ) : phase === 'transcribing' ? (
-          <TranscriptionCard job={transcription} onCancel={cancelCaptions} />
+          <TranscriptionCard
+            job={transcription}
+            durationSec={record ? record.meta.durationInFrames / record.meta.fps : 0}
+            onCancel={cancelCaptions}
+          />
         ) : (phase === 'uploading' || phase === 'ready') && selected ? (
           <VideoCard
             key={selected.previewUrl}

@@ -1,5 +1,5 @@
 import {Check} from 'lucide-react';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import type {TranscribeJob} from './api';
 import {useMessages} from './i18n';
 
@@ -9,16 +9,24 @@ const STEPS: Step[] = ['extracting', 'transcribing', 'building'];
 const TRANSCRIBING_FROM = 0.05;
 const TRANSCRIBING_TO = 0.95;
 const SECONDS_PER_MINUTE = 60;
-const TICK_MS = 1000;
+const MS_PER_SECOND = 1000;
+const TICK_MS = 200;
 
-const overallProgress = (job: TranscribeJob | null) => {
+// Whisper reports progress in big jumps; this creeps forward meanwhile and never reaches 1 alone.
+const estimatedProgress = (transcribingMs: number, durationSec: number) =>
+  1 - Math.exp(-transcribingMs / (durationSec * MS_PER_SECOND));
+
+const overallProgress = (job: TranscribeJob | null, estimate: number) => {
   if (!job || job.status === 'extracting') return 0;
-  if (job.status === 'transcribing') return TRANSCRIBING_FROM + job.progress * (TRANSCRIBING_TO - TRANSCRIBING_FROM);
+  if (job.status === 'transcribing') {
+    return TRANSCRIBING_FROM + Math.max(job.progress, estimate) * (TRANSCRIBING_TO - TRANSCRIBING_FROM);
+  }
   if (job.status === 'building') return TRANSCRIBING_TO;
   return 1;
 };
 
-const stepState = (step: Step, current: Step) => {
+const stepState = (step: Step, current: Step, isDone: boolean) => {
+  if (isDone) return 'done';
   const index = STEPS.indexOf(step);
   const currentIndex = STEPS.indexOf(current);
   if (index < currentIndex) return 'done';
@@ -28,16 +36,26 @@ const stepState = (step: Step, current: Step) => {
 const formatElapsed = (seconds: number) =>
   `${String(Math.floor(seconds / SECONDS_PER_MINUTE)).padStart(2, '0')}:${String(seconds % SECONDS_PER_MINUTE).padStart(2, '0')}`;
 
-export const TranscriptionCard: React.FC<{job: TranscribeJob | null; onCancel: () => void}> = ({job, onCancel}) => {
+export const TranscriptionCard: React.FC<{
+  job: TranscribeJob | null;
+  durationSec: number;
+  onCancel: () => void;
+}> = ({job, durationSec, onCancel}) => {
   const t = useMessages();
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [startedAt] = useState(Date.now);
+  const [now, setNow] = useState(Date.now);
+  const transcribingSince = useRef<number | null>(null);
   useEffect(() => {
-    const timer = window.setInterval(() => setElapsedSeconds((seconds) => seconds + 1), TICK_MS);
+    const timer = window.setInterval(() => setNow(Date.now()), TICK_MS);
     return () => clearInterval(timer);
   }, []);
+  if (job?.status === 'transcribing') transcribingSince.current ??= now;
 
-  const current: Step = job && job.status !== 'done' && job.status !== 'error' ? job.status : 'extracting';
-  const percent = Math.round(overallProgress(job) * 100);
+  const isDone = job?.status === 'done';
+  const current: Step = job && job.status !== 'done' && job.status !== 'error' ? job.status : 'building';
+  const estimate = transcribingSince.current === null ? 0 : estimatedProgress(now - transcribingSince.current, durationSec);
+  const percent = Math.round(overallProgress(job, estimate) * 100);
+  const elapsedSeconds = Math.floor((now - startedAt) / MS_PER_SECOND);
 
   return (
     <div className="transcription-card">
@@ -54,9 +72,9 @@ export const TranscriptionCard: React.FC<{job: TranscribeJob | null; onCancel: (
 
       <ol className="transcription-steps">
         {STEPS.map((step) => (
-          <li key={step} className={stepState(step, current)}>
+          <li key={step} className={stepState(step, current, isDone)}>
             <span className="step-dot" aria-hidden="true">
-              {stepState(step, current) === 'done' ? <Check size={13} strokeWidth={3} /> : null}
+              {stepState(step, current, isDone) === 'done' ? <Check size={13} strokeWidth={3} /> : null}
             </span>
             {t.transcription.steps[step]}
           </li>
