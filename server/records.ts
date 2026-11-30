@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type {Caption} from '@remotion/captions';
+import {AppError} from './errors';
 import type {VideoMeta} from './probe';
 import {UPLOADS} from './paths';
 
@@ -27,9 +28,11 @@ export function saveRecord(record: VideoRecord): void {
   fs.writeFileSync(recordPath(record.id), JSON.stringify(record, null, 2));
 }
 
+const NOT_FOUND = 404;
+
 export function readRecord(id: unknown): VideoRecord {
-  if (typeof id !== 'string' || !ID_RE.test(id)) throw new Error('Id de vídeo no válido.');
-  if (!fs.existsSync(recordPath(id))) throw new Error('No se encuentra ese vídeo. Vuelve a subirlo.');
+  if (typeof id !== 'string' || !ID_RE.test(id)) throw new AppError('invalidVideoId', 'Invalid video id.');
+  if (!fs.existsSync(recordPath(id))) throw new AppError('videoNotFound', 'Video not found. Upload it again.', NOT_FOUND);
   return readJson<VideoRecord>(recordPath(id));
 }
 

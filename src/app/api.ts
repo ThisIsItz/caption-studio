@@ -1,4 +1,5 @@
 import type {Caption} from '@remotion/captions';
+import type {ErrorCode} from '../../server/errors';
 import type {CaptionStyle} from '../remotion/types';
 import type {Line} from './lines';
 
@@ -16,9 +17,19 @@ export type RenderJob = {
   error?: string;
 };
 
+// Carries the server's error code, if any, so the interface can explain it in its own language.
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code?: ErrorCode,
+  ) {
+    super(message);
+  }
+}
+
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? `Error ${res.status}`);
+  if (!res.ok) throw new ApiError(body.error ?? `Error ${res.status}`, body.code);
   return body as T;
 }
 

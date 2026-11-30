@@ -1,3 +1,4 @@
+import {AppError} from './errors';
 import {run} from './run';
 
 export type VideoMeta = {
@@ -30,7 +31,7 @@ export async function probe(file: string): Promise<VideoMeta> {
   ]);
   const json = JSON.parse(raw) as {streams: FfprobeStream[]; format?: {duration?: string}};
   const video = json.streams.find((s) => s.codec_type === 'video');
-  if (!video?.width || !video.height) throw new Error('No se ha encontrado una pista de vídeo.');
+  if (!video?.width || !video.height) throw new AppError('noVideoTrack', 'No video track found.');
 
   let {width, height} = video;
 
@@ -48,7 +49,7 @@ export async function probe(file: string): Promise<VideoMeta> {
   fps = Math.round(fps);
 
   const durationSec = Number(json.format?.duration ?? video.duration ?? 0);
-  if (!durationSec) throw new Error('No se ha podido leer la duración del vídeo.');
+  if (!durationSec) throw new AppError('unreadableDuration', "Couldn't read the video duration.");
 
   return {width, height, fps, durationInFrames: Math.max(1, Math.ceil(durationSec * fps))};
 }

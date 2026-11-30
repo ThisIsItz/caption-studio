@@ -1,8 +1,9 @@
 import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import express, {type Request, type Response} from 'express';
+import express, {type NextFunction, type Request, type Response} from 'express';
 import multer from 'multer';
+import {AppError} from './errors';
 import {OUT, PORT, UPLOADS} from './paths';
 import {probe} from './probe';
 import {
@@ -46,8 +47,12 @@ const upload = multer({
   limits: {fileSize: 2 * 1024 ** 3},
 });
 
-const fail = (res: Response, err: unknown, status = 500) => {
+const NOT_FOUND = 404;
+const SERVER_ERROR = 500;
+
+const fail = (res: Response, err: unknown, status = SERVER_ERROR) => {
   console.error(err);
+  if (err instanceof AppError) return res.status(err.status).json({error: err.message, code: err.code});
   res.status(status).json({error: err instanceof Error ? err.message : String(err)});
 };
 
@@ -59,16 +64,16 @@ const readFingerprint = (value: unknown) =>
 // Lets the app skip uploading a video it already sent (and get its saved edits back).
 app.get('/api/videos', (req, res) => {
   const fingerprint = readFingerprint(req.query.fingerprint);
-  if (!fingerprint) return fail(res, new Error('Falta la huella del vídeo.'), 400);
+  if (!fingerprint) return fail(res, new AppError('missingFingerprint', 'Missing video fingerprint.'));
   const record = findRecordByFingerprint(fingerprint);
-  if (!record) return res.status(404).json({error: 'Vídeo no encontrado.'});
+  if (!record) return res.status(NOT_FOUND).json({error: 'Video not found.'});
   res.json(record);
 });
 
 app.post('/api/upload', upload.single('video'), async (req, res) => {
   try {
     const {file, videoId} = req as UploadRequest;
-    if (!file || !videoId) return fail(res, new Error('No se ha recibido ningún vídeo.'), 400);
+    if (!file || !videoId) return fail(res, new AppError('noVideoReceived', 'No video received.'));
     const meta = await probe(file.path);
     const record: VideoRecord = {
       id: videoId,
@@ -102,10 +107,10 @@ app.get('/api/videos/:id/lines', (req, res) => {
   try {
     const record = readRecord(req.params.id);
     const lines = readLines(record.id);
-    if (!lines) return res.status(404).json({error: 'Aún no hay cambios guardados.'});
+    if (!lines) return res.status(NOT_FOUND).json({error: 'No saved edits yet.'});
     res.json({lines});
   } catch (err) {
-    fail(res, err, 400);
+    fail(res, err);
   }
 });
 
@@ -113,11 +118,11 @@ app.put('/api/videos/:id/lines', (req, res) => {
   try {
     const record = readRecord(req.params.id);
     const lines: unknown = req.body?.lines;
-    if (!Array.isArray(lines)) return fail(res, new Error('Faltan las líneas.'), 400);
+    if (!Array.isArray(lines)) return fail(res, new AppError('missingLines', 'Missing lines.'));
     saveLines(record.id, lines);
     res.json({ok: true});
   } catch (err) {
-    fail(res, err, 400);
+    fail(res, err);
   }
 });
 
@@ -125,7 +130,7 @@ app.post('/api/render', (req, res) => {
   try {
     const record = readRecord(req.body?.id);
     const {lines, style} = req.body ?? {};
-    if (!Array.isArray(lines) || !style) return fail(res, new Error('Faltan subtítulos o estilo.'), 400);
+    if (!Array.isArray(lines) || !style) return fail(res, new AppError('missingCaptionsOrStyle', 'Missing captions or style.'));
     res.json({jobId: startRender(record, lines, style)});
   } catch (err) {
     fail(res, err);
@@ -134,8 +139,17 @@ app.post('/api/render', (req, res) => {
 
 app.get('/api/render/:jobId', (req, res) => {
   const job = getJob(req.params.jobId);
-  if (!job) return fail(res, new Error('Render no encontrado.'), 404);
+  if (!job) return fail(res, new AppError('renderNotFound', 'Render not found.', NOT_FOUND));
   res.json(job);
+});
+
+// Multer reports a file over the size limit here, before the upload route runs.
+app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(err);
+  if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+    return fail(res, new AppError('fileTooLarge', 'The video is over 2 GB.'));
+  }
+  fail(res, err);
 });
 
 app.listen(PORT, () => {

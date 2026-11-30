@@ -1,4 +1,5 @@
 import {createContext, useContext} from 'react';
+import type {ErrorCode} from '../../server/errors';
 
 export type Language = 'es' | 'en';
 
@@ -111,6 +112,18 @@ const es = {
     wordsPerLineHint: 'Empieza una línea nueva tras ese número de palabras. Auto solo salta cuando no cabe.',
     dragHint: '✥ Arrastra para mover los subtítulos',
   },
+  errors: {
+    missingFingerprint: 'No se ha podido identificar el vídeo. Vuelve a elegirlo.',
+    noVideoReceived: 'No se ha recibido ningún vídeo.',
+    fileTooLarge: 'El vídeo pesa más de 2 GB.',
+    invalidVideoId: 'Ese vídeo no es válido. Vuelve a subirlo.',
+    videoNotFound: 'No se encuentra ese vídeo. Vuelve a subirlo.',
+    noVideoTrack: 'Ese archivo no tiene imagen de vídeo.',
+    unreadableDuration: 'No se ha podido leer la duración del vídeo.',
+    missingLines: 'Faltan las líneas de texto.',
+    missingCaptionsOrStyle: 'Faltan los subtítulos o el estilo.',
+    renderNotFound: 'No se encuentra la exportación. Vuelve a exportar el vídeo.',
+  } satisfies Record<ErrorCode, string>,
 };
 
 export type Messages = typeof es;
@@ -220,6 +233,18 @@ const en: Messages = {
     wordsPerLine: 'Words per line',
     wordsPerLineHint: 'Starts a new line after that many words. Auto only wraps when the text doesn’t fit.',
     dragHint: '✥ Drag to move the captions',
+  },
+  errors: {
+    missingFingerprint: "Couldn't identify the video. Choose it again.",
+    noVideoReceived: 'No video was received.',
+    fileTooLarge: 'The video is over 2 GB.',
+    invalidVideoId: 'That video is not valid. Upload it again.',
+    videoNotFound: "Can't find that video. Upload it again.",
+    noVideoTrack: 'That file has no video picture.',
+    unreadableDuration: "Couldn't read the video's duration.",
+    missingLines: 'The text lines are missing.',
+    missingCaptionsOrStyle: 'The captions or the style are missing.',
+    renderNotFound: "Can't find the export. Export the video again.",
   },
 };
 

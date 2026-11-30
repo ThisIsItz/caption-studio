@@ -3,6 +3,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CaptionedVideo} from '../remotion/CaptionedVideo';
 import {DEFAULT_STYLE, type CaptionStyle, type CaptionedVideoProps} from '../remotion/types';
 import {
+  ApiError,
   findVideo,
   fingerprintOf,
   getLines,
@@ -86,6 +87,11 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const [language, setLanguage] = useState<Language>(loadLanguage);
   const t = MESSAGES[language];
+  // Known server errors in the interface language; anything else as it came.
+  const describeError = (err: unknown) => {
+    if (err instanceof ApiError && err.code) return t.errors[err.code];
+    return err instanceof Error ? err.message : String(err);
+  };
   const playerRef = useRef<PlayerRef>(null);
 
   useEffect(() => {
@@ -117,7 +123,7 @@ export const App: React.FC = () => {
     } catch (err) {
       if (controller.signal.aborted) return;
       setSelected(null);
-      setError(err instanceof Error ? err.message : String(err));
+      setError(describeError(err));
       setPhase('empty');
     }
   };
@@ -131,7 +137,7 @@ export const App: React.FC = () => {
       resetLines(savedLines ? removeSpeakerDashes(savedLines) : buildLines(words));
       setPhase('editing');
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(describeError(err));
       setPhase('ready');
     }
   };
@@ -150,7 +156,7 @@ export const App: React.FC = () => {
     if (phase !== 'editing' || !record) return;
     const timer = window.setTimeout(() => {
       saveLines(record.id, lines).catch((err: unknown) =>
-        setError(t.app.saveFailed(err instanceof Error ? err.message : String(err))),
+        setError(t.app.saveFailed(describeError(err))),
       );
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);
@@ -246,7 +252,7 @@ export const App: React.FC = () => {
       setJob({status: 'bundling', progress: 0});
       pollRender(jobId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(describeError(err));
     }
   };
 
@@ -260,7 +266,7 @@ export const App: React.FC = () => {
           pollTimer.current = window.setTimeout(tick, 700);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(describeError(err));
       }
     };
     void tick();
