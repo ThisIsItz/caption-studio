@@ -193,16 +193,36 @@ const wordParts = (text: string) => {
   return {before, core, after};
 };
 
+const isMatch = (word: Word, needle: string) => wordParts(word.text).core.toLowerCase() === needle;
+
+const toNeedle = (find: string) => find.trim().toLowerCase();
+
+export const isMatchingText = (text: string, find: string) => {
+  const needle = toNeedle(find);
+  return needle !== '' && wordParts(text).core.toLowerCase() === needle;
+};
+
+export const countMatches = (lines: Line[], find: string) => {
+  const needle = toNeedle(find);
+  if (!needle) return 0;
+  return lines.reduce((total, line) => total + line.words.filter((word) => isMatch(word, needle)).length, 0);
+};
+
+export const lineHasMatch = (line: Line, find: string) => {
+  const needle = toNeedle(find);
+  return needle !== '' && line.words.some((word) => isMatch(word, needle));
+};
+
 // Matches whole words ignoring case and punctuation, and keeps the punctuation around them.
 export const replaceWord = (lines: Line[], find: string, replacement: string): Line[] => {
-  const needle = find.trim().toLowerCase();
+  const needle = toNeedle(find);
   const value = replacement.trim();
   if (!needle || !value) return lines;
   return lines.map((line) => ({
     ...line,
     words: line.words.map((word) => {
-      const {before, core, after} = wordParts(word.text);
-      if (core.toLowerCase() !== needle) return word;
+      if (!isMatch(word, needle)) return word;
+      const {before, after} = wordParts(word.text);
       return {...word, text: `${before}${value}${after}`, confidence: null};
     }),
   }));

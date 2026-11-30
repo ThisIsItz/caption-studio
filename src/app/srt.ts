@@ -6,7 +6,6 @@ const MS_PER_SECOND = 1000;
 
 const pad = (value: number, length = 2) => String(value).padStart(length, '0');
 
-// SRT times look like 00:01:02,345.
 const formatSrtTime = (rawMs: number) => {
   const ms = Math.round(rawMs);
   const hours = Math.floor(ms / MS_PER_HOUR);
@@ -15,7 +14,6 @@ const formatSrtTime = (rawMs: number) => {
   return `${pad(hours)}:${pad(minutes)}:${pad(seconds)},${pad(ms % MS_PER_SECOND, 3)}`;
 };
 
-// One cue per line of the Text column.
 export const toSrt = (lines: Line[]) =>
   lines
     .filter((line) => line.words.length > 0)

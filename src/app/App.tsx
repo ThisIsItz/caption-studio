@@ -358,22 +358,16 @@ export const App: React.FC = () => {
         ) : record && inputProps ? (
           <main>
             <aside className="text-column">
-              <div className="column-head">
-                <h2 className="column-title">{t.app.textTitle(lines.length)}</h2>
-                <div className="history-buttons">
-                  <button className="icon-button" onClick={undoLines} disabled={!canUndo} aria-label={t.app.undo} title={`${t.app.undo} (⌘Z)`}>
-                    ↶
-                  </button>
-                  <button className="icon-button" onClick={redoLines} disabled={!canRedo} aria-label={t.app.redo} title={`${t.app.redo} (⇧⌘Z)`}>
-                    ↷
-                  </button>
-                </div>
-              </div>
               <LinesPanel
                 lines={lines}
                 activeIndex={activeLineIndex}
                 onChange={setLines}
                 onPlay={playLine}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onUndo={undoLines}
+                onRedo={redoLines}
+                onRestoreTranscript={() => setLines(buildLines(transcriptWords))}
               />
             </aside>
 
