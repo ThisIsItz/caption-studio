@@ -19,6 +19,8 @@ import {buildLines, lineEnd, lineStart, removeSpeakerDashes, toCompositionLines,
 import {LinesPanel} from './LinesPanel';
 import {PositionPanel} from './PositionPanel';
 import {StylePanel, type SavedStyle} from './StylePanel';
+import {loadLanguage, MESSAGES, MessagesContext, saveLanguage, useMessages, type Language} from './i18n';
+import {SettingsMenu, type Theme} from './SettingsMenu';
 import {useHistory} from './useHistory';
 
 // Same key the old single "my style" used, so that style carries over as the last used one.
@@ -28,8 +30,6 @@ const TOAST_MS = 2000;
 // Waits for a pause in typing before saving your edits to the server.
 const SAVE_DELAY_MS = 800;
 const THEME_KEY = 'caption-studio:theme';
-
-type Theme = 'light' | 'dark';
 
 const loadTheme = (): Theme => {
   const saved = localStorage.getItem(THEME_KEY);
@@ -84,6 +84,8 @@ export const App: React.FC = () => {
   const [savedStyles, setSavedStyles] = useState<SavedStyle[]>(loadSavedStyles);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [theme, setTheme] = useState<Theme>(loadTheme);
+  const [language, setLanguage] = useState<Language>(loadLanguage);
+  const t = MESSAGES[language];
   const playerRef = useRef<PlayerRef>(null);
 
   useEffect(() => {
@@ -148,11 +150,11 @@ export const App: React.FC = () => {
     if (phase !== 'editing' || !record) return;
     const timer = window.setTimeout(() => {
       saveLines(record.id, lines).catch((err: unknown) =>
-        setError(`No se han podido guardar los cambios: ${err instanceof Error ? err.message : String(err)}`),
+        setError(t.app.saveFailed(err instanceof Error ? err.message : String(err))),
       );
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [lines, phase, record]);
+  }, [lines, phase, record, t]);
 
   // Cmd/Ctrl+Z undoes text edits; other text fields (search, times, colours) keep their native undo.
   useEffect(() => {
@@ -211,10 +213,18 @@ export const App: React.FC = () => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  const changeTheme = (next: Theme) => {
     localStorage.setItem(THEME_KEY, next);
     setTheme(next);
+  };
+
+  const changeLanguage = (next: Language) => {
+    saveLanguage(next);
+    setLanguage(next);
   };
 
   useEffect(() => localStorage.setItem(LAST_STYLE_KEY, JSON.stringify(style)), [style]);
@@ -222,7 +232,7 @@ export const App: React.FC = () => {
 
   const saveStyle = (name: string) => {
     setSavedStyles((list) => [...list.filter((saved) => saved.name !== name), {name, style}]);
-    setSavedMsg(`Estilo «${name}» guardado ✓`);
+    setSavedMsg(t.app.styleSaved(name));
     setTimeout(() => setSavedMsg(null), TOAST_MS);
   };
 
@@ -262,151 +272,151 @@ export const App: React.FC = () => {
   const rendering = job?.status === 'bundling' || job?.status === 'rendering';
 
   return (
-    <div className="app">
-      <header>
-        <h1>Caption Studio</h1>
-        <div className="header-actions">
-          {phase === 'editing' ? <FilePicker onFile={handleFile} /> : null}
-          <button
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-            title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          >
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
-        </div>
-      </header>
+    <MessagesContext.Provider value={t}>
+      <div className="app">
+        <header>
+          <h1>Caption Studio</h1>
+          <div className="header-actions">
+            {phase === 'editing' ? <FilePicker onFile={handleFile} /> : null}
+            <SettingsMenu language={language} theme={theme} onLanguage={changeLanguage} onTheme={changeTheme} />
+          </div>
+        </header>
 
-      {error ? <div className="error">{error}</div> : null}
+        {error ? <div className="error">{error}</div> : null}
 
-      {phase === 'empty' ? (
-        <DropZone onFile={handleFile} />
-      ) : (phase === 'uploading' || phase === 'ready' || phase === 'transcribing') && selected ? (
-        <VideoCard
-          key={selected.previewUrl}
-          video={selected}
-          phase={phase}
-          onGenerate={generateCaptions}
-          onRemove={removeVideo}
-        />
-      ) : record && inputProps ? (
-        <main>
-          <aside className="text-column">
-            <div className="column-head">
-              <h2 className="column-title">Texto ({lines.length} líneas)</h2>
-              <div className="history-buttons">
-                <button className="icon-button" onClick={undoLines} disabled={!canUndo} aria-label="Deshacer" title="Deshacer (⌘Z)">
-                  ↶
+        {phase === 'empty' ? (
+          <DropZone onFile={handleFile} />
+        ) : (phase === 'uploading' || phase === 'ready' || phase === 'transcribing') && selected ? (
+          <VideoCard
+            key={selected.previewUrl}
+            video={selected}
+            phase={phase}
+            onGenerate={generateCaptions}
+            onRemove={removeVideo}
+          />
+        ) : record && inputProps ? (
+          <main>
+            <aside className="text-column">
+              <div className="column-head">
+                <h2 className="column-title">{t.app.textTitle(lines.length)}</h2>
+                <div className="history-buttons">
+                  <button className="icon-button" onClick={undoLines} disabled={!canUndo} aria-label={t.app.undo} title={`${t.app.undo} (⌘Z)`}>
+                    ↶
+                  </button>
+                  <button className="icon-button" onClick={redoLines} disabled={!canRedo} aria-label={t.app.redo} title={`${t.app.redo} (⇧⌘Z)`}>
+                    ↷
+                  </button>
+                </div>
+              </div>
+              <LinesPanel
+                lines={lines}
+                activeIndex={activeLineIndex}
+                onChange={setLines}
+                onPlay={playLine}
+              />
+            </aside>
+
+            <section className="preview">
+              <div
+                className="player-wrap"
+                style={{width: `min(100%, calc(78vh * ${record.meta.width / record.meta.height}))`}}
+              >
+                <Player
+                  ref={playerRef}
+                  component={CaptionedVideo}
+                  inputProps={inputProps}
+                  durationInFrames={record.meta.durationInFrames}
+                  fps={record.meta.fps}
+                  compositionWidth={record.meta.width}
+                  compositionHeight={record.meta.height}
+                  controls
+                  style={{width: '100%'}}
+                />
+                <CaptionDragHandle
+                  positionX={style.positionX}
+                  positionY={style.positionY}
+                  fontSize={style.fontSize}
+                  aspectRatio={record.meta.width / record.meta.height}
+                  onChange={(position) => setStyle((current) => ({...current, ...position}))}
+                />
+              </div>
+            </section>
+
+            <aside>
+              <div className="tabs">
+                <button className={tab === 'style' ? 'active' : ''} onClick={() => setTab('style')}>
+                  {t.app.styleTab}
                 </button>
-                <button className="icon-button" onClick={redoLines} disabled={!canRedo} aria-label="Rehacer" title="Rehacer (⇧⌘Z)">
-                  ↷
+                <button className={tab === 'position' ? 'active' : ''} onClick={() => setTab('position')}>
+                  {t.app.positionTab}
                 </button>
               </div>
-            </div>
-            <LinesPanel
-              lines={lines}
-              activeIndex={activeLineIndex}
-              onChange={setLines}
-              onPlay={playLine}
-            />
-          </aside>
 
-          <section className="preview">
-            <div
-              className="player-wrap"
-              style={{width: `min(100%, calc(78vh * ${record.meta.width / record.meta.height}))`}}
-            >
-              <Player
-                ref={playerRef}
-                component={CaptionedVideo}
-                inputProps={inputProps}
-                durationInFrames={record.meta.durationInFrames}
-                fps={record.meta.fps}
-                compositionWidth={record.meta.width}
-                compositionHeight={record.meta.height}
-                controls
-                style={{width: '100%'}}
-              />
-              <CaptionDragHandle
-                positionX={style.positionX}
-                positionY={style.positionY}
-                fontSize={style.fontSize}
-                aspectRatio={record.meta.width / record.meta.height}
-                onChange={(position) => setStyle((current) => ({...current, ...position}))}
-              />
-            </div>
-          </section>
+              {tab === 'style' ? (
+                <StylePanel
+                  style={style}
+                  savedStyles={savedStyles}
+                  onChange={setStyle}
+                  onSave={saveStyle}
+                  onDelete={deleteStyle}
+                />
+              ) : (
+                <PositionPanel style={style} onChange={setStyle} />
+              )}
+              {savedMsg ? <div className="toast">{savedMsg}</div> : null}
 
-          <aside>
-            <div className="tabs">
-              <button className={tab === 'style' ? 'active' : ''} onClick={() => setTab('style')}>
-                Estilo
-              </button>
-              <button className={tab === 'position' ? 'active' : ''} onClick={() => setTab('position')}>
-                Posición
-              </button>
-            </div>
-
-            {tab === 'style' ? (
-              <StylePanel
-                style={style}
-                savedStyles={savedStyles}
-                onChange={setStyle}
-                onSave={saveStyle}
-                onDelete={deleteStyle}
-              />
-            ) : (
-              <PositionPanel style={style} onChange={setStyle} />
-            )}
-            {savedMsg ? <div className="toast">{savedMsg}</div> : null}
-
-            <div className="render">
-              <button className="primary" onClick={render} disabled={rendering || compositionLines.length === 0}>
-                {rendering ? 'Renderizando…' : 'Exportar vídeo'}
-              </button>
-              {job ? <RenderStatus job={job} /> : null}
-            </div>
-          </aside>
-        </main>
-      ) : null}
-    </div>
+              <div className="render">
+                <button className="primary" onClick={render} disabled={rendering || compositionLines.length === 0}>
+                  {rendering ? t.app.rendering : t.app.exportVideo}
+                </button>
+                {job ? <RenderStatus job={job} /> : null}
+              </div>
+            </aside>
+          </main>
+        ) : null}
+      </div>
+    </MessagesContext.Provider>
   );
 };
 
 const RenderStatus: React.FC<{job: RenderJob}> = ({job}) => {
-  if (job.status === 'error') return <div className="error">Error al renderizar: {job.error}</div>;
+  const t = useMessages();
+  if (job.status === 'error') return <div className="error">{t.app.renderFailed(job.error ?? '')}</div>;
   if (job.status === 'done' && job.url) {
     return (
       <a className="download" href={job.url} download>
-        ⬇ Descargar MP4
+        {t.app.download}
       </a>
     );
   }
   return (
     <div className="progress">
       <div style={{width: `${Math.round(job.progress * 100)}%`}} />
-      <span>{job.status === 'bundling' ? 'Preparando…' : `${Math.round(job.progress * 100)}%`}</span>
+      <span>{job.status === 'bundling' ? t.app.preparing : `${Math.round(job.progress * 100)}%`}</span>
     </div>
   );
 };
 
-const FilePicker: React.FC<{onFile: (f: File) => void}> = ({onFile}) => (
-  <label className="file-btn">
-    Subir otro vídeo
-    <input
-      type="file"
-      accept="video/*"
-      onChange={(e) => {
-        const f = e.target.files?.[0];
-        if (f) onFile(f);
-        e.target.value = '';
-      }}
-    />
-  </label>
-);
+const FilePicker: React.FC<{onFile: (f: File) => void}> = ({onFile}) => {
+  const t = useMessages();
+  return (
+    <label className="file-btn">
+      {t.app.uploadAnother}
+      <input
+        type="file"
+        accept="video/*"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onFile(f);
+          e.target.value = '';
+        }}
+      />
+    </label>
+  );
+};
 
 const DropZone: React.FC<{onFile: (f: File) => void}> = ({onFile}) => {
+  const t = useMessages();
   const [over, setOver] = useState(false);
   return (
     <label
@@ -423,9 +433,9 @@ const DropZone: React.FC<{onFile: (f: File) => void}> = ({onFile}) => {
         if (f) onFile(f);
       }}
     >
-      <p>Arrastra aquí tu vídeo</p>
-      <span className="pill-button">Elegir vídeo</span>
-      <small>Vídeos de hasta 2 GB</small>
+      <p>{t.upload.dropHere}</p>
+      <span className="pill-button">{t.upload.choose}</span>
+      <small>{t.upload.sizeLimit}</small>
       <input
         type="file"
         accept="video/*"
@@ -453,14 +463,13 @@ const formatDuration = (totalSeconds: number) => {
   return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${rest}`;
 };
 
-const BUSY_LABELS = {uploading: 'Subiendo vídeo…', transcribing: 'Generando subtítulos…'};
-
 const VideoCard: React.FC<{
   video: SelectedVideo;
   phase: 'uploading' | 'ready' | 'transcribing';
   onGenerate: () => void;
   onRemove: () => void;
 }> = ({video, phase, onGenerate, onRemove}) => {
+  const t = useMessages();
   const [meta, setMeta] = useState<LocalMeta | null>(null);
   const isBusy = phase !== 'ready';
   return (
@@ -488,19 +497,19 @@ const VideoCard: React.FC<{
       </div>
       <button className="pill-button" onClick={onGenerate} disabled={isBusy}>
         {phase === 'ready' ? (
-          'Generar subtítulos'
+          t.upload.generate
         ) : (
           <>
             <span className="spinner small" />
-            {BUSY_LABELS[phase]}
+            {t.upload[phase]}
           </>
         )}
       </button>
       {phase === 'transcribing' ? (
-        <small>Puede tardar más o menos lo que dura el vídeo.</small>
+        <small>{t.upload.transcribeNote}</small>
       ) : (
         <button className="pill-ghost" onClick={onRemove}>
-          × Quitar
+          {t.upload.remove}
         </button>
       )}
     </div>

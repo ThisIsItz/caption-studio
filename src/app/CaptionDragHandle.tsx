@@ -8,6 +8,7 @@ import {
   POSITION_Y_MIN,
   REFERENCE_WIDTH,
 } from '../remotion/layout';
+import {useMessages} from './i18n';
 
 // Rough line count of a full-width caption, so the handle covers the text.
 const ESTIMATED_LINES = 2;
@@ -31,6 +32,7 @@ const snapToCenter = (value: number) => (Math.abs(value - CENTER) <= CENTER_SNAP
 
 // Lives over the preview only, so it never shows up in the exported video.
 export const CaptionDragHandle: React.FC<Props> = ({positionX, positionY, fontSize, aspectRatio, onChange}) => {
+  const t = useMessages();
   const layerRef = useRef<HTMLDivElement>(null);
   // Distance between the pointer and the caption centre, so the caption doesn't jump on grab.
   const [grabOffset, setGrabOffset] = useState<Position | null>(null);
@@ -76,7 +78,7 @@ export const CaptionDragHandle: React.FC<Props> = ({positionX, positionY, fontSi
         onPointerUp={() => setGrabOffset(null)}
         onPointerCancel={() => setGrabOffset(null)}
       >
-        <span className="drag-hint">✥ Arrastra para mover los subtítulos</span>
+        <span className="drag-hint">{t.position.dragHint}</span>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import {
   splitLine,
   type Line,
 } from './lines';
+import {useMessages} from './i18n';
 
 type Props = {
   lines: Line[];
@@ -59,6 +60,7 @@ const wordIndexAtCaret = (text: string, caret: number) => {
 type PendingFocus = {id: string; caret: number};
 
 export const LinesPanel: React.FC<Props> = ({lines, activeIndex, onChange, onPlay}) => {
+  const t = useMessages();
   const [find, setFind] = useState('');
   const [replacement, setReplacement] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -93,22 +95,22 @@ export const LinesPanel: React.FC<Props> = ({lines, activeIndex, onChange, onPla
     );
 
   const resetAllTiming = () => {
-    if (!window.confirm('¿Volver a los tiempos originales de Whisper en todas las líneas? El texto no cambia.')) return;
+    if (!window.confirm(t.lines.confirmResetAllTiming)) return;
     onChange(lines.map(resetLineTiming));
   };
 
   return (
     <div className="panel lines-panel">
       <div className="replace">
-        <input placeholder="Buscar palabra" value={find} onChange={(e) => setFind(e.target.value)} />
-        <input placeholder="Reemplazar por" value={replacement} onChange={(e) => setReplacement(e.target.value)} />
+        <input placeholder={t.lines.find} value={find} onChange={(e) => setFind(e.target.value)} />
+        <input placeholder={t.lines.replaceWith} value={replacement} onChange={(e) => setReplacement(e.target.value)} />
         <button className="secondary" onClick={() => onChange(replaceWord(lines, find, replacement))}>
-          Reemplazar todas
+          {t.lines.replaceAll}
         </button>
       </div>
 
       <button className="secondary" disabled={!hasAnyTimingChanges} onClick={resetAllTiming}>
-        Restablecer todos los tiempos
+        {t.lines.resetAllTiming}
       </button>
 
       <div className="lines" ref={listRef}>
@@ -148,7 +150,7 @@ export const LinesPanel: React.FC<Props> = ({lines, activeIndex, onChange, onPla
         ))}
       </div>
 
-      <p className="hint lines-hint">Enter divide la línea · Retroceso al principio la une con la anterior</p>
+      <p className="hint lines-hint">{t.lines.hint}</p>
     </div>
   );
 };
@@ -190,6 +192,7 @@ const LineRow: React.FC<RowProps> = ({
   onResetTiming,
   onDelete,
 }) => {
+  const t = useMessages();
   const text = lineText(line);
   // Local copy so typing a trailing space or clearing the line doesn't get undone mid-edit.
   const [draft, setDraft] = useState(text);
@@ -220,7 +223,7 @@ const LineRow: React.FC<RowProps> = ({
   return (
     <div className={classes} ref={rowRef} onClick={onSelect}>
       <div className="line-main">
-        <button className="play-chip" onClick={onPlay} title="Escuchar esta línea">
+        <button className="play-chip" onClick={onPlay} title={t.lines.play}>
           ▶ <span>{formatTime(start).replace(/\.\d$/, '')}</span>
         </button>
         <div className="line-body">
@@ -237,29 +240,27 @@ const LineRow: React.FC<RowProps> = ({
             onBlur={() => setDraft(text)}
           />
           {doubtful.length > 0 ? (
-            <small className="doubtful-note">
-              ⚠ Baja confianza, revisa esta línea
-            </small>
+            <small className="doubtful-note">{t.lines.lowConfidence}</small>
           ) : null}
         </div>
       </div>
 
       {isSelected ? (
         <div className="line-editor">
-          <TimeControl label="Aparece" ms={start} onSet={(ms) => onShift(ms - start)} onNudge={onShift} />
-          <TimeControl label="Desaparece" ms={end} onSet={onEnd} onNudge={(deltaMs) => onEnd(end + deltaMs)} />
+          <TimeControl label={t.lines.starts} ms={start} onSet={(ms) => onShift(ms - start)} onNudge={onShift} />
+          <TimeControl label={t.lines.ends} ms={end} onSet={onEnd} onNudge={(deltaMs) => onEnd(end + deltaMs)} />
           <label className="inline-check">
             <input type="checkbox" checked={moveFollowing} onChange={(e) => onMoveFollowing(e.target.checked)} />
-            Mover también todas las líneas siguientes
+            {t.lines.moveFollowing}
           </label>
           <div className="line-actions">
             {hasTimingChanges(line) ? (
               <button className="secondary" onClick={onResetTiming}>
-                Restablecer tiempos
+                {t.lines.resetTiming}
               </button>
             ) : null}
             <button className="danger-link" onClick={onDelete}>
-              🗑 Eliminar línea
+              {t.lines.deleteLine}
             </button>
           </div>
         </div>
@@ -274,6 +275,7 @@ const TimeControl: React.FC<{
   onSet: (ms: number) => void;
   onNudge: (deltaMs: number) => void;
 }> = ({label, ms, onSet, onNudge}) => {
+  const t = useMessages();
   const [draft, setDraft] = useState(formatTime(ms));
   useEffect(() => setDraft(formatTime(ms)), [ms]);
 
@@ -289,7 +291,7 @@ const TimeControl: React.FC<{
       <span>{label}</span>
       <input
         className="time-input"
-        aria-label={`${label} (minutos:segundos)`}
+        aria-label={t.lines.timeInput(label)}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}

@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {FONTS} from '../remotion/fonts';
 import {fillFor} from '../remotion/layout';
 import {Range, Segmented, Toggle} from './controls';
+import {useMessages} from './i18n';
 import {DEFAULT_STYLE, type CaptionStyle, type FontKey, type PopStrength, type TextCase} from '../remotion/types';
 
 export type SavedStyle = {name: string; style: CaptionStyle};
@@ -15,17 +16,8 @@ type Props = {
 };
 
 const MAX_STROKE_WIDTH = 24;
-const TEXT_CASES: {value: TextCase; label: string}[] = [
-  {value: 'original', label: 'Original'},
-  {value: 'upper', label: 'MAYÚSCULAS'},
-  {value: 'lower', label: 'minúsculas'},
-  {value: 'title', label: 'Cada Palabra'},
-];
-const POP_STRENGTHS: {value: PopStrength; label: string}[] = [
-  {value: 'subtle', label: 'Sutil'},
-  {value: 'normal', label: 'Normal'},
-  {value: 'strong', label: 'Fuerte'},
-];
+const TEXT_CASES: TextCase[] = ['original', 'upper', 'lower', 'title'];
+const POP_STRENGTHS: PopStrength[] = ['subtle', 'normal', 'strong'];
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 // A darker variant of the first colour as a starting point for the gradient.
 const DEFAULT_GRADIENT_END = '#1E3A8A';
@@ -34,6 +26,7 @@ const isSameStyle = (a: CaptionStyle, b: CaptionStyle) =>
   (Object.keys(DEFAULT_STYLE) as (keyof CaptionStyle)[]).every((key) => a[key] === b[key]);
 
 export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSave, onDelete}) => {
+  const t = useMessages();
   const [name, setName] = useState('');
   const set = <K extends keyof CaptionStyle>(key: K, value: CaptionStyle[K]) =>
     onChange({...style, [key]: value});
@@ -52,7 +45,7 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
   return (
     <div className="panel">
       <div className="field">
-        <span>Mis estilos</span>
+        <span>{t.style.myStyles}</span>
         <div className="row">
           <select
             value={activeSaved?.name ?? ''}
@@ -63,7 +56,7 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
             }}
           >
             <option value="" disabled>
-              {savedStyles.length === 0 ? 'Aún no has guardado ninguno' : 'Elige un estilo'}
+              {savedStyles.length === 0 ? t.style.noneSaved : t.style.choose}
             </option>
             {savedStyles.map((saved) => (
               <option key={saved.name} value={saved.name}>
@@ -76,14 +69,14 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
             disabled={!activeSaved}
             onClick={() => activeSaved && onDelete(activeSaved.name)}
           >
-            Borrar
+            {t.style.delete}
           </button>
         </div>
       </div>
 
       <section className="setting">
-        <h3>Fuente</h3>
-        <div className="font-grid" role="radiogroup" aria-label="Fuente">
+        <h3>{t.style.font}</h3>
+        <div className="font-grid" role="radiogroup" aria-label={t.style.font}>
           {(Object.entries(FONTS) as [FontKey, (typeof FONTS)[FontKey]][]).map(([key, font]) => (
             <button
               key={key}
@@ -100,26 +93,30 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
       </section>
 
       <section className="setting">
-        <h3>Mayúsculas</h3>
-        <Segmented label="Mayúsculas" options={TEXT_CASES} value={style.textCase} onChange={(v) => set('textCase', v)} />
+        <h3>{t.style.textCase}</h3>
+        <Segmented
+          label={t.style.textCase}
+          options={TEXT_CASES.map((value) => ({value, label: t.style.textCases[value]}))}
+          value={style.textCase}
+          onChange={(v) => set('textCase', v)}
+        />
       </section>
 
-
       <label className="field">
-        <span>Resaltar la palabra que se dice</span>
+        <span>{t.style.highlight}</span>
         <select
           value={style.highlightMode}
           onChange={(e) => set('highlightMode', e.target.value as CaptionStyle['highlightMode'])}
         >
-          <option value="color">Cambiando el color</option>
-          <option value="box">Con una caja detrás</option>
+          <option value="color">{t.style.highlightByColor}</option>
+          <option value="box">{t.style.highlightByBox}</option>
         </select>
       </label>
 
       <div className="colors">
         {style.highlightMode === 'color' ? (
           <GradientRow
-            label="Resaltado"
+            label={t.style.highlightColor}
             color={style.highlightColor}
             color2={style.highlightColor2}
             onColor={(v) => set('highlightColor', v)}
@@ -127,7 +124,7 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
           />
         ) : (
           <GradientRow
-            label="Caja"
+            label={t.style.boxColor}
             color={style.boxColor}
             color2={style.boxColor2}
             onColor={(v) => set('boxColor', v)}
@@ -135,24 +132,24 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
           />
         )}
         <div className="color-row">
-          <span>Texto</span>
+          <span>{t.style.textColor}</span>
           <div className="color-controls">
-            <ColorPill label="Texto" value={style.textColor} onChange={(v) => set('textColor', v)} />
+            <ColorPill label={t.style.textColor} value={style.textColor} onChange={(v) => set('textColor', v)} />
           </div>
         </div>
         <div className="color-row">
-          <span>Contorno</span>
+          <span>{t.style.stroke}</span>
           <div className="color-controls">
             {style.strokeWidth > 0 ? (
               <>
-                <ColorPill label="Contorno" value={style.strokeColor} onChange={(v) => set('strokeColor', v)} />
-                <button className="icon-button" aria-label="Quitar contorno" title="Quitar contorno" onClick={() => set('strokeWidth', 0)}>
+                <ColorPill label={t.style.stroke} value={style.strokeColor} onChange={(v) => set('strokeColor', v)} />
+                <button className="icon-button" aria-label={t.style.removeStroke} title={t.style.removeStroke} onClick={() => set('strokeWidth', 0)}>
                   ×
                 </button>
               </>
             ) : (
               <button className="add-pill" onClick={() => set('strokeWidth', DEFAULT_STYLE.strokeWidth)}>
-                + Añadir contorno
+                {t.style.addStroke}
               </button>
             )}
           </div>
@@ -160,7 +157,7 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
       </div>
       {style.strokeWidth > 0 ? (
         <Range
-          label="Grosor del contorno"
+          label={t.style.strokeWidth}
           value={style.strokeWidth}
           min={1}
           max={MAX_STROKE_WIDTH}
@@ -170,35 +167,35 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
 
       <div className="toggles">
         <Toggle
-          label="Animación pop"
-          description="Los subtítulos crecen un poco al aparecer"
+          label={t.style.pop}
+          description={t.style.popDescription}
           checked={style.pop}
           onChange={(v) => set('pop', v)}
         />
         {style.pop ? (
           <Segmented
-            label="Intensidad del pop"
-            options={POP_STRENGTHS}
+            label={t.style.popStrength}
+            options={POP_STRENGTHS.map((value) => ({value, label: t.style.popStrengths[value]}))}
             value={style.popStrength}
             onChange={(v) => set('popStrength', v)}
           />
         ) : null}
         <Toggle
-          label="Desenfoque al aparecer"
-          description={style.pop ? undefined : 'Necesita la animación pop'}
+          label={t.style.blur}
+          description={style.pop ? undefined : t.style.blurNeedsPop}
           checked={style.pop && style.blurOnPop}
           disabled={!style.pop}
           onChange={(v) => set('blurOnPop', v)}
         />
         <Toggle
-          label="Flotar"
-          description="Movimiento suave arriba y abajo"
+          label={t.style.drift}
+          description={t.style.driftDescription}
           checked={style.drift}
           onChange={(v) => set('drift', v)}
         />
         <Toggle
-          label="Quitar puntuación"
-          description="Quita puntos, comas e interrogaciones del vídeo. La pestaña Texto los conserva."
+          label={t.style.removePunctuation}
+          description={t.style.removePunctuationDescription}
           checked={style.removePunctuation}
           onChange={(v) => set('removePunctuation', v)}
         />
@@ -207,16 +204,16 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
       <form className="row" onSubmit={save}>
         <input
           className="text-input"
-          placeholder="Nombre, p. ej. Estilo 1"
+          placeholder={t.style.namePlaceholder}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <button type="submit" className="secondary compact" disabled={!trimmedName}>
-          {isOverwrite ? 'Sobrescribir' : 'Guardar'}
+          {isOverwrite ? t.style.overwrite : t.style.save}
         </button>
       </form>
       <button className="secondary" disabled={!hasChanges} onClick={() => onChange(DEFAULT_STYLE)}>
-        Restablecer
+        {t.style.reset}
       </button>
     </div>
   );
@@ -227,17 +224,18 @@ const ColorPill: React.FC<{label: string; value: string; onChange: (v: string) =
   value,
   onChange,
 }) => {
+  const t = useMessages();
   const [draft, setDraft] = useState(value.toUpperCase());
   useEffect(() => setDraft(value.toUpperCase()), [value]);
 
   return (
     <span className="color-pill">
-      <label className="swatch" style={{background: value}} title="Elegir color">
+      <label className="swatch" style={{background: value}} title={t.style.pickColor}>
         <input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
       </label>
       <input
         className="hex"
-        aria-label={`${label} (código hex)`}
+        aria-label={t.style.hexCode(label)}
         value={draft}
         maxLength={7}
         spellCheck={false}
@@ -257,23 +255,27 @@ const GradientRow: React.FC<{
   color2: string | null;
   onColor: (v: string) => void;
   onColor2: (v: string | null) => void;
-}> = ({label, color, color2, onColor, onColor2}) => (
-  <div className="color-row">
-    <span>{label}</span>
-    <div className="color-controls">
-      <ColorPill label={label} value={color} onChange={onColor} />
-      {color2 ? (
-        <>
-          <ColorPill label={`${label}, segundo color`} value={color2} onChange={onColor2} />
-          <button className="icon-button" aria-label="Quitar degradado" title="Quitar degradado" onClick={() => onColor2(null)}>
-            ×
+}> = ({label, color, color2, onColor, onColor2}) => {
+  const t = useMessages();
+  return (
+    <div className="color-row">
+      <span>{label}</span>
+      <div className="color-controls">
+        <ColorPill label={label} value={color} onChange={onColor} />
+        {color2 ? (
+          <>
+            <ColorPill label={t.style.secondColor(label)} value={color2} onChange={onColor2} />
+            <button className="icon-button" aria-label={t.style.removeGradient} title={t.style.removeGradient} onClick={() => onColor2(null)}>
+              ×
+            </button>
+          </>
+        ) : (
+          <button className="add-pill" onClick={() => onColor2(DEFAULT_GRADIENT_END)}>
+            <span className="swatch small" style={{background: fillFor(color, DEFAULT_GRADIENT_END)}} />
+            {t.style.addGradient}
           </button>
-        </>
-      ) : (
-        <button className="add-pill" onClick={() => onColor2(DEFAULT_GRADIENT_END)}>
-          <span className="swatch small" style={{background: fillFor(color, DEFAULT_GRADIENT_END)}} />+ Degradado
-        </button>
-      )}
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
