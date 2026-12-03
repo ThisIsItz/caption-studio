@@ -16,8 +16,6 @@ const ESTIMATED_LINES = 2;
 // Within this distance of the middle, the caption snaps back to the centre.
 const CENTER_SNAP = 3;
 const CENTER = 50;
-// Height of the strip at the bottom where the player draws its controls.
-const PLAYER_CONTROLS_PX = 72;
 
 type Position = {positionX: number; positionY: number};
 
@@ -25,6 +23,7 @@ type Props = Position & {
   fontSize: number;
   aspectRatio: number;
   onChange: (position: Position) => void;
+  onDragChange: (isDragging: boolean) => void;
 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -32,7 +31,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const snapToCenter = (value: number) => (Math.abs(value - CENTER) <= CENTER_SNAP ? CENTER : value);
 
 // Lives over the preview only, so it never shows up in the exported video.
-export const CaptionDragHandle: React.FC<Props> = ({positionX, positionY, fontSize, aspectRatio, onChange}) => {
+export const CaptionDragHandle: React.FC<Props> = ({positionX, positionY, fontSize, aspectRatio, onChange, onDragChange}) => {
   const t = useMessages();
   const layerRef = useRef<HTMLDivElement>(null);
   // Distance between the pointer and the caption centre, so the caption doesn't jump on grab.
@@ -52,10 +51,13 @@ export const CaptionDragHandle: React.FC<Props> = ({positionX, positionY, fontSi
   const lines = (ESTIMATED_LINES * 100) / widthPercent;
   const heightPercent = ((fontSize * LINE_HEIGHT * lines) / REFERENCE_WIDTH) * aspectRatio * 100;
   const isDragging = grabOffset !== null;
+  const stopDragging = () => {
+    setGrabOffset(null);
+    onDragChange(false);
+  };
 
   return (
-    // The clip leaves the player's controls clickable even when the captions sit over them.
-    <div className="drag-layer" ref={layerRef} style={{clipPath: `inset(0 0 ${PLAYER_CONTROLS_PX}px 0)`}}>
+    <div className="drag-layer" ref={layerRef}>
       <div
         className={`caption-handle ${isDragging ? 'dragging' : ''} ${positionY > CENTER ? 'hint-above' : ''}`}
         style={{
@@ -68,6 +70,7 @@ export const CaptionDragHandle: React.FC<Props> = ({positionX, positionY, fontSi
           e.currentTarget.setPointerCapture(e.pointerId);
           const pointer = pointerPercent(e);
           setGrabOffset({positionX: pointer.positionX - positionX, positionY: pointer.positionY - positionY});
+          onDragChange(true);
         }}
         onPointerMove={(e) => {
           if (!grabOffset) return;
@@ -76,8 +79,8 @@ export const CaptionDragHandle: React.FC<Props> = ({positionX, positionY, fontSi
           const y = clamp(pointer.positionY - grabOffset.positionY, POSITION_Y_MIN, POSITION_Y_MAX);
           onChange({positionX: Math.round(snapToCenter(x)), positionY: Math.round(y)});
         }}
-        onPointerUp={() => setGrabOffset(null)}
-        onPointerCancel={() => setGrabOffset(null)}
+        onPointerUp={stopDragging}
+        onPointerCancel={stopDragging}
       >
         <span className="drag-hint">
           <Move size={14} /> {t.position.dragHint}

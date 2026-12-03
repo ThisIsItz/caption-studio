@@ -1,6 +1,6 @@
 import type {Caption} from '@remotion/captions';
 import {Player, type PlayerRef} from '@remotion/player';
-import {Download, Pause, Play, Upload, X} from 'lucide-react';
+import {Download, Upload, X} from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CaptionedVideo} from '../remotion/CaptionedVideo';
 import {DEFAULT_STYLE, type CaptionStyle, type CaptionedVideoProps} from '../remotion/types';
@@ -24,6 +24,8 @@ import {CaptionDragHandle} from './CaptionDragHandle';
 import {Segmented} from './controls';
 import {buildLines, lineEnd, lineStart, removeSpeakerDashes, toCompositionLines, type Line} from './lines';
 import {LinesPanel} from './LinesPanel';
+import {PhoneMockup, type MockupLayout} from './PhoneMockup';
+import {PlayerControls} from './PlayerControls';
 import {PositionPanel} from './PositionPanel';
 import {StylePanel, type SavedStyle} from './StylePanel';
 import {loadLanguage, MESSAGES, MessagesContext, saveLanguage, useMessages, type Language} from './i18n';
@@ -40,6 +42,7 @@ const TOAST_MS = 2000;
 const SAVE_DELAY_MS = 800;
 const THEME_KEY = 'caption-studio:theme';
 const TRANSCRIPTION_POLL_MS = 500;
+const PLAYER_CONTROLS_HEIGHT = 48;
 const TRANSCRIPTION_DONE_HOLD_MS = 600;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -96,6 +99,8 @@ export const App: React.FC = () => {
   const playUntilMs = useRef<number | null>(null);
   const [style, setStyle] = useState<CaptionStyle>(loadStyle);
   const [tab, setTab] = useState<'style' | 'position'>('style');
+  const [mockup, setMockup] = useState<MockupLayout>('none');
+  const [isDraggingCaption, setIsDraggingCaption] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [job, setJob] = useState<RenderJob | null>(null);
   const [savedStyles, setSavedStyles] = useState<SavedStyle[]>(loadSavedStyles);
@@ -148,6 +153,7 @@ export const App: React.FC = () => {
     const started = await startTranscription(id);
     if ('captions' in started) return started.captions;
     transcriptionJobId.current = started.jobId;
+    setPhase('transcribing');
     for (;;) {
       const job = await getTranscription(started.jobId);
       if (run !== transcriptionRun.current) return null;
@@ -166,7 +172,6 @@ export const App: React.FC = () => {
     const run = ++transcriptionRun.current;
     setError(null);
     setTranscription(null);
-    setPhase('transcribing');
     try {
       const [words, savedLines] = await Promise.all([transcribeVideo(record.id, run), getLines(record.id)]);
       if (!words || run !== transcriptionRun.current) return;
@@ -392,34 +397,32 @@ export const App: React.FC = () => {
 
             <section className="preview">
               <div
-                className="player-wrap"
-                style={{width: `min(100%, calc(78vh * ${record.meta.width / record.meta.height}))`}}
+                className="player-column"
+                style={{width: `min(100%, calc((78vh - ${PLAYER_CONTROLS_HEIGHT}px) * ${record.meta.width / record.meta.height}))`}}
               >
-                <Player
-                  ref={setPlayer}
-                  component={CaptionedVideo}
-                  inputProps={inputProps}
-                  durationInFrames={record.meta.durationInFrames}
-                  fps={record.meta.fps}
-                  compositionWidth={record.meta.width}
-                  compositionHeight={record.meta.height}
-                  controls
-                  renderPlayPauseButton={({playing}) =>
-                    playing ? (
-                      <Pause size={22} fill="white" strokeWidth={0} />
-                    ) : (
-                      <Play size={22} fill="white" strokeWidth={0} />
-                    )
-                  }
-                  style={{width: '100%'}}
-                />
-                <CaptionDragHandle
-                  positionX={style.positionX}
-                  positionY={style.positionY}
-                  fontSize={style.fontSize}
-                  aspectRatio={record.meta.width / record.meta.height}
-                  onChange={(position) => setStyle((current) => ({...current, ...position}))}
-                />
+                <div className="player-wrap">
+                  <Player
+                    ref={setPlayer}
+                    component={CaptionedVideo}
+                    inputProps={inputProps}
+                    durationInFrames={record.meta.durationInFrames}
+                    fps={record.meta.fps}
+                    compositionWidth={record.meta.width}
+                    compositionHeight={record.meta.height}
+                    clickToPlay
+                    style={{width: '100%'}}
+                  />
+                  {mockup !== 'none' ? <PhoneMockup layout={mockup} isDragging={isDraggingCaption} /> : null}
+                  <CaptionDragHandle
+                    positionX={style.positionX}
+                    positionY={style.positionY}
+                    fontSize={style.fontSize}
+                    aspectRatio={record.meta.width / record.meta.height}
+                    onChange={(position) => setStyle((current) => ({...current, ...position}))}
+                    onDragChange={setIsDraggingCaption}
+                  />
+                </div>
+                <PlayerControls player={player} fps={record.meta.fps} durationInFrames={record.meta.durationInFrames} />
               </div>
             </section>
 
@@ -445,7 +448,7 @@ export const App: React.FC = () => {
                     onDelete={deleteStyle}
                   />
                 ) : (
-                  <PositionPanel style={style} onChange={setStyle} />
+                  <PositionPanel style={style} mockup={mockup} onChange={setStyle} onMockup={setMockup} />
                 )}
               </div>
               {savedMsg ? <div className="toast">{savedMsg}</div> : null}

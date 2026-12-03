@@ -3,6 +3,7 @@ import {POSITION_X_MAX, POSITION_X_MIN, POSITION_Y_MAX, POSITION_Y_MIN} from '..
 import {DEFAULT_STYLE, type CaptionStyle} from '../remotion/types';
 import {Range, Segmented, Slider} from './controls';
 import {useMessages} from './i18n';
+import type {MockupLayout} from './PhoneMockup';
 
 const TOP = 20;
 const CENTER = 50;
@@ -15,10 +16,14 @@ const FONT_SIZE_MAX = 160;
 
 type Props = {
   style: CaptionStyle;
+  mockup: MockupLayout;
   onChange: (style: CaptionStyle) => void;
+  onMockup: (layout: MockupLayout) => void;
 };
 
-export const PositionPanel: React.FC<Props> = ({style, onChange}) => {
+const MOCKUP_LAYOUTS: MockupLayout[] = ['none', 'tiktok', 'instagram'];
+
+export const PositionPanel: React.FC<Props> = ({style, mockup, onChange, onMockup}) => {
   const t = useMessages();
   const verticalPresets = [
     {value: TOP, label: t.position.top},
@@ -40,6 +45,17 @@ export const PositionPanel: React.FC<Props> = ({style, onChange}) => {
 
   return (
     <div className="panel-body">
+      <section className="setting">
+        <h3>{t.position.mockup}</h3>
+        <Segmented
+          label={t.position.mockup}
+          options={MOCKUP_LAYOUTS.map((value) => ({value, label: t.position.mockupLayouts[value]}))}
+          value={mockup}
+          onChange={onMockup}
+        />
+        <small>{t.position.mockupHint}</small>
+      </section>
+
       <section className="setting">
         <div className="setting-head">
           <h3>{t.position.vertical}</h3>

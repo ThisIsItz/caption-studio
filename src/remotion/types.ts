@@ -16,6 +16,8 @@ export type TextCase = 'original' | 'upper' | 'lower' | 'title';
 
 export type PopStrength = 'subtle' | 'normal' | 'strong';
 
+export type ShadowKind = 'soft' | 'solid' | 'none';
+
 export type CaptionStyle = {
   fontKey: FontKey;
   /** Font size in px for a 1080px-wide video (scaled for other widths). */
@@ -33,6 +35,7 @@ export type CaptionStyle = {
   strokeColor: string;
   /** Stroke width in px for a 1080px-wide video. 0 = no stroke. */
   strokeWidth: number;
+  shadow: ShadowKind;
   /** Vertical position of the caption centre, in % from the top. */
   positionY: number;
   /** Horizontal position of the caption centre, in % from the left. */
@@ -75,7 +78,8 @@ export const DEFAULT_STYLE: CaptionStyle = {
   boxColor: '#C0392B',
   boxColor2: null,
   strokeColor: '#000000',
-  strokeWidth: 10,
+  strokeWidth: 6,
+  shadow: 'soft',
   positionY: 72,
   positionX: 50,
   textCase: 'upper',

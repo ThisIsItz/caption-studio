@@ -153,6 +153,26 @@ main { display: grid; grid-template-columns: 460px minmax(0, 1fr) 360px; gap: 24
 /* The text list gets the full height; the hint stays visible at the bottom. */
 .text-column .panel { max-height: calc(100vh - 130px); }
 .preview { display: flex; justify-content: center; }
+.player-column { display: flex; flex-direction: column; gap: 6px; }
+.player-controls { height: 48px; display: flex; flex-direction: column; gap: 4px; }
+.player-controls button:focus:not(:focus-visible) { outline: none; }
+.player-progress { display: flex; }
+.player-progress .slider { height: 4px; margin: 4px 0; }
+.player-progress .slider::-webkit-slider-thumb { width: 12px; height: 12px; opacity: 0; transition: opacity 0.15s; }
+.player-progress:hover .slider::-webkit-slider-thumb { opacity: 1; }
+.player-progress .slider::-moz-range-thumb { width: 12px; height: 12px; }
+.player-row { display: flex; align-items: center; gap: 10px; }
+.player-play {
+  width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: white;
+}
+.player-play-icon { margin-left: 2px; }
+.player-volume { margin-left: auto; display: flex; align-items: center; }
+.player-volume-slider { display: flex; width: 0; overflow: hidden; transition: width 0.2s; }
+.player-volume:hover .player-volume-slider, .player-volume:focus-within .player-volume-slider { width: 80px; }
+.player-volume-slider .slider { height: 4px; }
+.player-volume-slider .slider::-webkit-slider-thumb { width: 12px; height: 12px; }
+.player-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .player-wrap { position: relative; border-radius: 12px; overflow: hidden; background: black; }
 
 .drag-layer { position: absolute; inset: 0; pointer-events: none; }
@@ -364,3 +384,38 @@ kbd {
   .preview { order: -1; }
   aside { position: static; }
 }
+
+.phone-mockup {
+  position: absolute; inset: 0; pointer-events: none; container-type: size; opacity: 0.92;
+  color: white; line-height: 1.3; text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+}
+.phone-mockup .mockup-icon { width: 7.5cqw; height: 7.5cqw; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); }
+.phone-mockup .mockup-icon.small { width: 3.6cqw; height: 3.6cqw; }
+.mockup-zone { position: absolute; border-radius: 2cqw; transition: background 0.15s; }
+.phone-mockup.dragging .mockup-zone { background: rgb(255 70 70 / 0.28); outline: 1px dashed rgb(255 110 110 / 0.9); }
+
+.mockup-top { top: 2.5cqh; left: 4cqw; right: 4cqw; display: flex; align-items: center; gap: 5cqw; font-size: 4.2cqw; }
+.layout-tiktok .mockup-top { justify-content: center; }
+.layout-tiktok .mockup-top .mockup-icon { position: absolute; right: 0; }
+.layout-instagram .mockup-top { justify-content: space-between; }
+.mockup-tab { opacity: 0.7; font-weight: 600; }
+.mockup-tab.active { opacity: 1; border-bottom: 0.6cqw solid white; padding-bottom: 0.8cqw; }
+.mockup-title { font-size: 5.5cqw; }
+
+.mockup-actions { right: 2.5cqw; display: flex; flex-direction: column; align-items: center; gap: 4cqw; }
+.layout-tiktok .mockup-actions { bottom: 13cqh; }
+.layout-instagram .mockup-actions { bottom: 3cqh; }
+.mockup-action { display: flex; flex-direction: column; align-items: center; gap: 0.8cqw; font-size: 2.8cqw; font-weight: 600; }
+.mockup-avatar { width: 10cqw; height: 10cqw; border-radius: 50%; border: 0.5cqw solid white; background: linear-gradient(135deg, #9aa4b5, #5b6475); }
+.mockup-avatar.small { width: 6.5cqw; height: 6.5cqw; }
+.mockup-disc { width: 9cqw; height: 9cqw; }
+.mockup-cover { width: 7.5cqw; height: 7.5cqw; border-radius: 1.5cqw; border: 0.5cqw solid white; background: #5b6475; }
+
+.mockup-info { left: 4cqw; right: 20cqw; display: flex; flex-direction: column; gap: 1.5cqw; font-size: 3.6cqw; }
+.layout-tiktok .mockup-info { bottom: 3cqh; }
+.layout-instagram .mockup-info { bottom: 2.5cqh; }
+.mockup-info p { margin: 0; }
+.mockup-user { display: flex; align-items: center; gap: 2.5cqw; font-size: 4cqw; }
+.mockup-follow { border: 0.3cqw solid white; border-radius: 1.5cqw; padding: 0.4cqw 2.5cqw; font-size: 3.2cqw; font-weight: 600; }
+.mockup-music { display: flex; align-items: center; gap: 1.5cqw; font-size: 3.2cqw; }
+

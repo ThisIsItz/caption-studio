@@ -4,7 +4,7 @@ import {FONTS} from '../remotion/fonts';
 import {fillFor} from '../remotion/layout';
 import {Segmented, Slider, Toggle} from './controls';
 import {useMessages} from './i18n';
-import {DEFAULT_STYLE, type CaptionStyle, type FontKey, type PopStrength, type TextCase} from '../remotion/types';
+import {DEFAULT_STYLE, type CaptionStyle, type FontKey, type PopStrength, type ShadowKind, type TextCase} from '../remotion/types';
 
 export type SavedStyle = {name: string; style: CaptionStyle};
 
@@ -19,6 +19,7 @@ type Props = {
 const MAX_STROKE_WIDTH = 24;
 const TEXT_CASES: TextCase[] = ['original', 'upper', 'lower', 'title'];
 const POP_STRENGTHS: PopStrength[] = ['subtle', 'normal', 'strong'];
+const SHADOWS: ShadowKind[] = ['soft', 'solid', 'none'];
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 // A darker variant of the first colour as a starting point for the gradient.
 const DEFAULT_GRADIENT_END = '#1E3A8A';
@@ -218,6 +219,15 @@ export const StylePanel: React.FC<Props> = ({style, savedStyles, onChange, onSav
               </div>
             </div>
           ) : null}
+          <div className="color-row">
+            <span>{t.style.shadow}</span>
+            <Segmented
+              label={t.style.shadow}
+              options={SHADOWS.map((value) => ({value, label: t.style.shadows[value]}))}
+              value={style.shadow}
+              onChange={(v) => set('shadow', v)}
+            />
+          </div>
         </div>
       </section>
 

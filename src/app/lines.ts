@@ -13,7 +13,7 @@ export type Word = {
 
 export type Line = {id: string; words: Word[]};
 
-export const LOW_CONFIDENCE = 0.5;
+export const LOW_CONFIDENCE = 0.3;
 // A line breaks at a comma only once it has this many words, so lines aren't too choppy.
 const MIN_WORDS_BEFORE_COMMA_BREAK = 4;
 const MAX_WORDS_PER_LINE = 12;

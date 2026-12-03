@@ -3,7 +3,7 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill, Sequence, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {FONTS} from './fonts';
 import {captionWidthPercent, fillFor, LINE_HEIGHT, REFERENCE_WIDTH} from './layout';
-import type {CaptionStyle} from './types';
+import type {CaptionStyle, ShadowKind} from './types';
 
 /** How long a group stays on screen after its last word if nothing follows. */
 const LINGER_MS = 400;
@@ -118,11 +118,10 @@ const CaptionPage: React.FC<{page: TikTokPage; style: CaptionStyle}> = ({page, s
           lineHeight: LINE_HEIGHT,
           textTransform: TEXT_TRANSFORMS[style.textCase],
           color: style.textColor,
-          // Stroke drawn behind the fill so it doesn't eat into the letters.
-          WebkitTextStroke:
-            style.strokeWidth > 0 ? `${style.strokeWidth * 2 * scale}px ${style.strokeColor}` : undefined,
-          paintOrder: 'stroke fill',
-          textShadow: `0 ${4 * scale}px ${14 * scale}px rgba(0,0,0,0.35)`,
+          textShadow: [
+            ...outlineShadows(style.strokeWidth * scale, style.strokeColor),
+            ...dropShadows(style.shadow, style.strokeWidth * scale, scale),
+          ].join(', ') || 'none',
         }}
       >
         {page.tokens.map((token, j) => {
@@ -162,7 +161,38 @@ const CaptionPage: React.FC<{page: TikTokPage; style: CaptionStyle}> = ({page, s
   );
 };
 
-// Gradient text can't share an element with the stroke and shadow (they'd paint over it),
+const OUTLINE_RING_SPACING_PX = 4;
+const OUTLINE_POINT_SPACING_PX = 3;
+const MIN_OUTLINE_POINTS = 8;
+const MAX_OUTLINE_POINTS = 36;
+
+const outlineShadows = (radiusPx: number, color: string, offsetYPx = 0): string[] => {
+  if (radiusPx <= 0) return [];
+  const rings = Math.ceil(radiusPx / OUTLINE_RING_SPACING_PX);
+  return Array.from({length: rings}, (_, ring) => (radiusPx * (ring + 1)) / rings).flatMap((radius) => {
+    const points = Math.min(
+      MAX_OUTLINE_POINTS,
+      Math.max(MIN_OUTLINE_POINTS, Math.round((2 * Math.PI * radius) / OUTLINE_POINT_SPACING_PX)),
+    );
+    return Array.from({length: points}, (_, i) => {
+      const angle = (2 * Math.PI * i) / points;
+      return `${(Math.cos(angle) * radius).toFixed(2)}px ${(Math.sin(angle) * radius + offsetYPx).toFixed(2)}px 0 ${color}`;
+    });
+  });
+};
+
+const SHADOW_COLOR = '#000000';
+const SOLID_SHADOW_OFFSET_PX = 7;
+const SOFT_SHADOW = {offsetPx: 4, blurPx: 14, color: 'rgba(0,0,0,0.35)'};
+
+const dropShadows = (kind: ShadowKind, outlinePx: number, scale: number): string[] => {
+  if (kind === 'none') return [];
+  if (kind === 'soft') return [`0 ${SOFT_SHADOW.offsetPx * scale}px ${SOFT_SHADOW.blurPx * scale}px ${SOFT_SHADOW.color}`];
+  const offsetPx = SOLID_SHADOW_OFFSET_PX * scale;
+  return outlinePx > 0 ? outlineShadows(outlinePx, SHADOW_COLOR, offsetPx) : [`0 ${offsetPx}px 0 ${SHADOW_COLOR}`];
+};
+
+// Gradient text can't share an element with the outline and shadow (they'd paint over it),
 // so the gradient is a second copy of the word laid exactly on top.
 const GradientWord: React.FC<{word: string; fill: string}> = ({word, fill}) => (
   <span style={{position: 'relative', display: 'inline-block'}}>
@@ -176,7 +206,6 @@ const GradientWord: React.FC<{word: string; fill: string}> = ({word, fill}) => (
         WebkitBackgroundClip: 'text',
         backgroundClip: 'text',
         color: 'transparent',
-        WebkitTextStroke: 0,
         textShadow: 'none',
       }}
     >
